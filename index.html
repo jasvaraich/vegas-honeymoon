@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="America">
+  <meta name="theme-color" content="#6B1E2E">
+  <meta name="description" content="A surprise honeymoon guide for our first trip to America.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <title>Our American Honeymoon</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Artwork drawn for this app, reused by id -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="fox" viewBox="0 0 120 120">
+        <path d="M84 86 C106 90 116 70 106 52 C104 66 96 74 82 76 Z" fill="#D9742B"/>
+        <path d="M104 52 C106 60 105 66 102 70 C100 64 100 58 104 52 Z" fill="#FFF6E8"/>
+        <rect x="46" y="90" width="6" height="16" rx="3" fill="#3A1F1A"/>
+        <rect x="66" y="90" width="6" height="16" rx="3" fill="#3A1F1A"/>
+        <ellipse cx="60" cy="80" rx="26" ry="18" fill="#E88A3C"/>
+        <path d="M44 62 L38 28 L60 46 Z" fill="#E88A3C"/>
+        <path d="M76 62 L82 28 L60 46 Z" fill="#E88A3C"/>
+        <path d="M43 30 L46 44 L54 48 Z" fill="#3A1F1A" opacity="0.55"/>
+        <path d="M77 30 L74 44 L66 48 Z" fill="#3A1F1A" opacity="0.55"/>
+        <ellipse cx="60" cy="60" rx="23" ry="19" fill="#E88A3C"/>
+        <path d="M42 60 Q60 96 78 60 Q72 74 60 76 Q48 74 42 60 Z" fill="#FFF6E8"/>
+        <circle cx="51" cy="55" r="2.6" fill="#3A1F1A"/>
+        <circle cx="69" cy="55" r="2.6" fill="#3A1F1A"/>
+        <ellipse cx="60" cy="68" rx="3.4" ry="2.6" fill="#3A1F1A"/>
+      </symbol>
+
+      <symbol id="penguin" viewBox="0 0 120 120">
+        <path d="M30 66 Q16 84 26 98 Q34 90 38 78 Z" fill="#2A2630"/>
+        <path d="M90 66 Q104 84 94 98 Q86 90 82 78 Z" fill="#2A2630"/>
+        <ellipse cx="60" cy="68" rx="34" ry="42" fill="#2A2630"/>
+        <ellipse cx="60" cy="76" rx="22" ry="30" fill="#F7F0E3"/>
+        <ellipse cx="60" cy="34" rx="26" ry="24" fill="#2A2630"/>
+        <circle cx="51" cy="31" r="3.4" fill="#F7F0E3"/>
+        <circle cx="69" cy="31" r="3.4" fill="#F7F0E3"/>
+        <circle cx="51.8" cy="31.4" r="1.6" fill="#2A2630"/>
+        <circle cx="69.8" cy="31.4" r="1.6" fill="#2A2630"/>
+        <path d="M54 40 L66 40 L60 50 Z" fill="#D4A24C"/>
+        <path d="M50 60 L60 64 L50 68 Z M70 60 L60 64 L70 68 Z" fill="#6B1E2E"/>
+        <ellipse cx="60" cy="64" rx="2.6" ry="2.2" fill="#6B1E2E"/>
+        <ellipse cx="44" cy="109" rx="8" ry="4" fill="#D4A24C"/>
+        <ellipse cx="76" cy="109" rx="8" ry="4" fill="#D4A24C"/>
+      </symbol>
+
+      <symbol id="wax-seal" viewBox="0 0 120 120">
+        <path d="M110 60 A13 13 0 0 1 103.3 85 A13 13 0 0 1 85 103.3 A13 13 0 0 1 60 110 A13 13 0 0 1 35 103.3 A13 13 0 0 1 16.7 85 A13 13 0 0 1 10 60 A13 13 0 0 1 16.7 35 A13 13 0 0 1 35 16.7 A13 13 0 0 1 60 10 A13 13 0 0 1 85 16.7 A13 13 0 0 1 103.3 35 A13 13 0 0 1 110 60 Z" fill="#7A1F30"/>
+        <circle cx="60" cy="60" r="40" fill="none" stroke="#E0BE6A" stroke-width="2"/>
+        <text x="60" y="70" text-anchor="middle" font-family="Georgia, serif" font-size="26" font-style="italic" fill="#F0D89A">J &amp; P</text>
+      </symbol>
+
+      <symbol id="eiffel" viewBox="0 0 200 300">
+        <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 292 H190"/>
+          <path d="M28 292 Q70 200 86 112"/>
+          <path d="M172 292 Q130 200 114 112"/>
+          <path d="M58 292 Q82 230 92 150"/>
+          <path d="M142 292 Q118 230 108 150"/>
+          <path d="M50 252 Q100 196 150 252"/>
+          <path d="M74 214 H126"/>
+          <path d="M84 150 H116"/>
+          <path d="M92 112 H108"/>
+          <path d="M96 112 V66 H104 V112"/>
+          <path d="M100 66 V28"/>
+          <path d="M46 262 L80 232 M154 262 L120 232"/>
+          <path d="M68 226 L92 178 M132 226 L108 178"/>
+          <path d="M78 186 L92 150 M122 186 L108 150"/>
+          <path d="M60 292 L92 214 M140 292 L108 214"/>
+          <path d="M86 112 L92 150 M114 112 L108 150"/>
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div class="preview-bar" id="preview-bar" hidden>
+    <span>Preview mode. Her progress is kept separately.</span>
+    <input type="datetime-local" id="preview-time" aria-label="Simulated Las Vegas time">
+    <button class="mini" id="preview-real" type="button">Real time</button>
+    <button class="mini" id="preview-skip" type="button">Skip intro</button>
+    <button class="mini" id="preview-reset" type="button">Reset preview</button>
+    <button class="mini" id="preview-close" type="button">Close preview</button>
+  </div>
+
+  <main>
+    <!-- 1. Sealed envelope -->
+    <section class="screen" id="screen-envelope" hidden>
+      <div class="stage">
+        <div class="envelope" id="envelope">
+          <div class="env-back"></div>
+          <div class="env-letter">
+            <p class="dear" id="dear"></p>
+            <p class="opening" id="opening"></p>
+          </div>
+          <div class="env-front"></div>
+          <div class="env-flap"></div>
+          <button class="seal-btn" id="seal" type="button" aria-label="Break the seal to open"></button>
+        </div>
+        <p class="hint" id="env-hint">Tap the seal to open</p>
+        <button class="btn" id="envelope-next" type="button" hidden>Continue</button>
+        <div class="characters" id="chars-envelope"></div>
+      </div>
+    </section>
+
+    <!-- 2. Scratch-off destination -->
+    <section class="screen" id="screen-scratch" hidden>
+      <p class="eyebrow">Scratch the gold to reveal</p>
+      <div class="scratch-card">
+        <div class="scratch-under">
+          <p class="eyebrow" id="dest-label">Your destination</p>
+          <h2 id="dest-city"></h2>
+          <p class="dates" id="dest-dates"></p>
+          <p class="hotel" id="dest-hotel"></p>
+          <div class="eiffel-wrap">
+            <svg class="eiffel-art" aria-hidden="true"><use href="#eiffel"/></svg>
+          </div>
+        </div>
+        <canvas id="foil" aria-label="Scratch to reveal"></canvas>
+      </div>
+      <p class="hint" id="scratch-hint">Use your finger to scratch the gold</p>
+      <button class="btn" id="scratch-next" type="button" hidden>Continue</button>
+      <div class="characters" id="chars-scratch"></div>
+    </section>
+
+    <!-- The app -->
+    <section id="screen-app" hidden>
+      <header class="app-head">
+        <p class="eyebrow">Our American honeymoon</p>
+        <h1 id="app-title"></h1>
+      </header>
+
+      <div class="panel" id="panel-now" hidden>
+        <p class="eyebrow" id="now-label">Next plan</p>
+        <h2 id="now-title"></h2>
+        <p class="sub" id="now-sub"></p>
+        <p class="detail" id="now-detail"></p>
+        <p class="countdown" id="countdown"></p>
+        <div class="card">
+          <p class="eyebrow">Stay</p>
+          <h3 id="hotel-name"></h3>
+          <p id="hotel-address"></p>
+          <a class="btn" id="map-btn" target="_blank" rel="noopener">Open in Apple Maps</a>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Baggage</p>
+          <p id="baggage"></p>
+        </div>
+        <div class="characters" id="chars-now"></div>
+      </div>
+
+      <div class="panel" id="panel-plans" hidden>
+        <h2>Our days</h2>
+        <p class="sub">Each day opens at midnight, Las Vegas time.</p>
+        <div id="itinerary-list"></div>
+      </div>
+
+      <div class="panel" id="panel-firsts" hidden>
+        <h2>My American Firsts</h2>
+        <p class="sub">Press and hold a stamp to collect it.</p>
+        <div id="stamp-list"></div>
+      </div>
+
+      <div class="panel" id="panel-dice" hidden>
+        <h2>Date dice</h2>
+        <p class="sub">Roll for a mini-adventure from our list.</p>
+        <div class="dice-face" id="dice-result">Roll to pick from our list.</div>
+        <button class="btn" id="dice-btn" type="button">Roll the dice</button>
+        <div class="characters" id="chars-dice"></div>
+      </div>
+
+      <div class="panel" id="panel-memories" hidden>
+        <h2>Memories</h2>
+        <div class="card">
+          <p class="eyebrow">Our shared album</p>
+          <a class="btn" id="album-btn" target="_blank" rel="noopener" aria-disabled="true">Album link coming soon</a>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Today's prompt</p>
+          <p class="prompt" id="prompt"></p>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-letter" hidden>
+        <h2>For you</h2>
+        <div class="letter" id="letter-box"></div>
+        <div class="characters" id="chars-letter"></div>
+      </div>
+
+      <nav class="tabs" aria-label="Sections">
+        <button type="button" data-tab="now">Now</button>
+        <button type="button" data-tab="plans">Plans</button>
+        <button type="button" data-tab="firsts">Firsts</button>
+        <button type="button" data-tab="dice">Dice</button>
+        <button type="button" data-tab="memories">Memories</button>
+        <button type="button" data-tab="letter">Letter</button>
+      </nav>
+    </section>
+  </main>
+
+  <script src="content.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
