@@ -5,12 +5,10 @@
  *
  * Times: every time carries its own UTC offset, so countdowns are exact.
  *   Las Vegas (Pacific, December): -08:00
- *   Calgary / Edmonton (Alberta, December 2026): -06:00
- *   Alberta passed its Official Time Act on June 18, 2026: it stays on UTC-6
- *   year-round, with no fall-back on Nov 1, 2026. Confirm the proclamation on
- *   alberta.ca. This offset fits the flights: 3h15 out and 3h back. At -07:00
- *   they would be 2h15 out and 4h back, which is less likely.
- *   Confirm the times against the WestJet confirmation before you share the app.
+ *   Calgary / Edmonton (Alberta): -06:00, Alberta's new time, which stays all
+ *   year with no fall-back in November.
+ *   The flights agree: 1h05 Calgary to Edmonton, 3h15 Edmonton to Las Vegas,
+ *   3h Las Vegas to Calgary.
  *
  * Unlocks happen at 12:00 am Las Vegas time on each date.
  */
@@ -29,6 +27,9 @@ window.CONTENT = {
     dates: "Dec 27 to 30, 2026",
     hotel: "Paris Las Vegas",
     address: "3655 South Las Vegas Boulevard, Las Vegas, NV",
+    // Hotel page, from the Expedia share link. It opens the page for Dec 9-10,
+    // not our stay dates, so use it for hotel details, not the booking.
+    hotelUrl: "https://www.expedia.ca/Las-Vegas-Hotels-Paris-Las-Vegas-Resort-Casino.h200710.Hotel-Information",
     // Coordinates for the Apple Maps button
     lat: 36.1125,
     lng: -115.1722
@@ -46,6 +47,13 @@ window.CONTENT = {
   //     detail: one small line under the title, e.g. "Arrives Edmonton 15:15".
   //     at:     the exact moment with its UTC offset, e.g. "2026-12-27T14:10:00-06:00".
   //             Only rows with "at" feed "Next plan" and its countdown; any row may have one.
+  //     ticket: optional, e.g. { label: "Trip.com tickets", url: "https://..." }.
+  //             It shows as a link under the row while it is her next plan.
+  //             An empty url shows no link.
+  //     untilAt: optional, when the row ends, e.g. "2026-12-27T15:15:00-06:00".
+  //             "Now" keeps showing the row as happening until then. Without it,
+  //             a row lasts until the next row starts, and the last row of all
+  //             until midnight at the end of its day.
   // Keep the rows in time order, and keep "at" in step with any time you change.
   days: [
     {
@@ -55,14 +63,25 @@ window.CONTENT = {
         {
           at: "2026-12-27T14:10:00-06:00",
           when: "14:10 Calgary",
-          title: "WestJet: Calgary to Edmonton",
-          detail: "Arrives Edmonton 15:15"
+          title: "WestJet WS 178: Calgary to Edmonton",
+          detail: "Arrives Edmonton 15:15",
+          ticket: { label: "Trip.com tickets", url: "" },
+          untilAt: "2026-12-27T15:15:00-06:00"
+        },
+        {
+          at: "2026-12-27T15:15:00-06:00",
+          when: "15:15 Edmonton",
+          title: "Layover in Edmonton",
+          detail: "1h 45m until WS 1472 leaves at 17:00",
+          untilAt: "2026-12-27T17:00:00-06:00"
         },
         {
           at: "2026-12-27T17:00:00-06:00",
           when: "17:00 Edmonton",
-          title: "WestJet: Edmonton to Las Vegas",
-          detail: "Arrives Las Vegas 18:15, Terminal 3"
+          title: "WestJet WS 1472: Edmonton to Las Vegas",
+          detail: "Arrives Las Vegas 18:15, Terminal 3",
+          ticket: { label: "Trip.com tickets", url: "" },
+          untilAt: "2026-12-27T18:15:00-08:00"
         },
         { title: "[PLACEHOLDER: Las Vegas evening plan]" }
       ]
@@ -75,7 +94,15 @@ window.CONTENT = {
     {
       date: "2026-12-29",
       title: "[PLACEHOLDER: day title]",
-      rows: [{ title: "[PLACEHOLDER: Dec 29 itinerary row]" }]
+      rows: [
+        {
+          at: "2026-12-29T16:45:00-08:00",
+          when: "16:45 Las Vegas",
+          title: "WestJet check-in opens",
+          detail: "For WS 1091 home, departing Dec 30"
+        },
+        { title: "[PLACEHOLDER: Dec 29 itinerary row]" }
+      ]
     },
     {
       date: "2026-12-30",
@@ -84,8 +111,10 @@ window.CONTENT = {
         {
           at: "2026-12-30T16:45:00-08:00",
           when: "16:45 Las Vegas",
-          title: "WestJet: Las Vegas to Calgary",
-          detail: "Arrives Calgary 21:45"
+          title: "WestJet WS 1091: Las Vegas to Calgary",
+          detail: "From Terminal 3 · arrives Calgary 21:45",
+          ticket: { label: "Trip.com tickets", url: "" },
+          untilAt: "2026-12-30T21:45:00-06:00"
         }
       ]
     }

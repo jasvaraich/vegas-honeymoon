@@ -111,41 +111,105 @@
     var out = [];
     C.days.forEach(function (day) {
       day.rows.forEach(function (r) {
-        if (r.at) out.push({ at: r.at, when: r.when, title: r.title, detail: r.detail, day: day });
+        if (r.at) out.push({ at: r.at, when: r.when, title: r.title, detail: r.detail, ticket: r.ticket, untilAt: r.untilAt, day: day });
       });
     });
     return out.sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); });
   }
 
-  function nextRow(ms) {
-    return allRows().find(function (r) { return Date.parse(r.at) > ms; }) || null;
+  /* ---------- Right Now ---------- */
+
+  // A row runs until its own untilAt, else until the next plan starts,
+  // and the last row of all until midnight at the end of its day.
+  function planEnd(row, i, rows) {
+    if (row.untilAt) return Date.parse(row.untilAt);
+    if (rows[i + 1]) return Date.parse(rows[i + 1].at);
+    return Date.parse(row.day.date + 'T23:59:59' + C.vegasOffset);
   }
 
-  /* ---------- Right Now ---------- */
+  // The three rows the Now tab shows: the one just before, the one happening
+  // now, and the one after.
+  function livePlans(t) {
+    var rows = allRows();
+    var out = { last: null, current: null, next: null, done: false };
+    var i;
+    for (i = 0; i < rows.length; i++) {
+      if (Date.parse(rows[i].at) > t) { out.next = rows[i]; break; }
+      var end = planEnd(rows[i], i, rows);
+      if (t < end) {
+        out.current = rows[i];
+        out.current.endsAt = end;
+        break;
+      }
+    }
+    if (i === rows.length) out.done = rows.length > 0;
+    if (i > 0) out.last = rows[i - 1];
+    return out;
+  }
+
+  var liveSig = '';
+  var liveClocks = [];
+
+  function rowKey(r) { return r ? r.at + '|' + r.title : ''; }
+
+  function liveCard(row, kind) {
+    var isNow = kind === 'current';
+    var card = el('article', 'live-card ' + (isNow ? 'current' : kind === 'next' ? 'next' : 'done'));
+    card.appendChild(el('p', 'eyebrow', isNow ? 'Happening now' : kind === 'next' ? 'Next' : 'Earlier'));
+    card.appendChild(el(isNow ? 'h2' : 'h3', '', row.title));
+    card.appendChild(el('p', 'sub', (row.when ? row.when + ' · ' : '') + fmtLong(row.day.date)));
+    if (row.detail) card.appendChild(el('p', 'detail', row.detail));
+    if (kind !== 'last' && row.ticket && row.ticket.url) {
+      var link = el('a', 'ticket-link', row.ticket.label || 'Tickets');
+      link.href = row.ticket.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      card.appendChild(link);
+    }
+    if (kind !== 'last') {
+      var clock = el('p', 'countdown', '');
+      card.appendChild(clock);
+      liveClocks.push({ node: clock, row: row, kind: kind });
+    }
+    return card;
+  }
+
+  function sealedCard(row) {
+    var card = el('article', 'live-card next');
+    card.appendChild(el('p', 'eyebrow', 'Next'));
+    card.appendChild(el('h3', '', 'A sealed plan'));
+    card.appendChild(el('p', 'sub', 'Opens at midnight, Las Vegas time, on ' + fmtLong(row.day.date)));
+    var clock = el('p', 'countdown', '');
+    card.appendChild(clock);
+    liveClocks.push({ node: clock, row: row, kind: 'next' });
+    return card;
+  }
+
+  function updateClocks(t) {
+    liveClocks.forEach(function (c) {
+      c.node.textContent = c.kind === 'current'
+        ? fmtLeft(c.row.endsAt - t) + ' left'
+        : 'in ' + fmtLeft(Date.parse(c.row.at) - t);
+    });
+  }
 
   function renderNow() {
     var t = now();
-    var next = nextRow(t);
-    var label = $('#now-label'), title = $('#now-title'), sub = $('#now-sub');
-    var detail = $('#now-detail'), count = $('#countdown');
+    var live = livePlans(t);
+    var nextOpen = live.next ? dayOpen(live.next.day.date, t) : false;
+    var sig = [rowKey(live.last), rowKey(live.current), rowKey(live.next), nextOpen ? '1' : '0'].join('|');
 
-    if (!next) {
-      label.textContent = 'All plans';
-      title.textContent = 'Every planned moment is done';
-      sub.textContent = '';
-      detail.textContent = '';
-      count.textContent = '';
-      return;
+    if (sig !== liveSig) {
+      liveSig = sig;
+      liveClocks = [];
+      var box = $('#now-live');
+      box.textContent = '';
+      if (live.last) box.appendChild(liveCard(live.last, 'last'));
+      if (live.current) box.appendChild(liveCard(live.current, 'current'));
+      if (live.next) box.appendChild(nextOpen ? liveCard(live.next, 'next') : sealedCard(live.next));
+      $('#now-done').hidden = !live.done;
     }
-
-    var open = dayOpen(next.day.date, t);
-    label.textContent = 'Next plan';
-    title.textContent = open ? next.title : 'A sealed plan';
-    sub.textContent = open
-      ? next.when + ' · ' + fmtLong(next.day.date)
-      : 'Opens at midnight, Las Vegas time, on ' + fmtLong(next.day.date);
-    detail.textContent = open && next.detail ? next.detail : '';
-    count.textContent = 'in ' + fmtLeft(Date.parse(next.at) - t);
+    updateClocks(t);
   }
 
   /* ---------- Plans ---------- */
