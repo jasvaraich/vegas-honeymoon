@@ -55,7 +55,7 @@
   }
 
   function defaults() {
-    return { envelopeOpened: false, scratched: false, stamps: {}, simNow: null };
+    return { envelopeOpened: false, scratched: false, stamps: {}, letterShown: false, simNow: null };
   }
 
   function load() {
@@ -197,6 +197,7 @@
   function collect(id) {
     state.stamps[id] = new Date(now()).toISOString();
     save();
+    react('firsts', 'cheer');
     renderPassport();
   }
 
@@ -222,6 +223,7 @@
       holding = id;
       start = performance.now();
       raf = requestAnimationFrame(frame);
+      react('firsts', 'lean');
     }
 
     function abort() {
@@ -229,6 +231,7 @@
       cancelAnimationFrame(raf);
       holding = null;
       disc.style.setProperty('--p', '0');
+      document.getElementById('chars-firsts').classList.remove('lean');
     }
 
     card.addEventListener('pointerdown', begin);
@@ -278,6 +281,7 @@
     var count = 0;
     clearInterval(rollTimer);
     btn.disabled = true;
+    react('dice', 'wobble');
     rollTimer = setInterval(function () {
       count++;
       out.textContent = faces[Math.floor(Math.random() * faces.length)];
@@ -285,6 +289,7 @@
         clearInterval(rollTimer);
         out.textContent = faces[Math.floor(Math.random() * faces.length)];
         btn.disabled = false;
+        react('dice', 'hop');
       }
     }, 70);
   }
@@ -331,6 +336,11 @@
     }
 
     box.className = 'letter';
+    if (!state.letterShown) {
+      state.letterShown = true;
+      save();
+      react('letter', 'sway');
+    }
     box.appendChild(el('h3', '', C.letter.title));
     C.letter.paragraphs.forEach(function (p) { box.appendChild(el('p', '', p)); });
     box.appendChild(el('p', 'signature', C.letter.signature));
@@ -358,6 +368,7 @@
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     RENDER[name]();
+    react(name, 'nudge');
     window.scrollTo(0, 0);
   }
 
@@ -384,6 +395,7 @@
     seal.disabled = true;
     $('#env-hint').hidden = true;
     $('#envelope').classList.add('open');
+    react('envelope', 'cheer');
     setTimeout(function () { $('#envelope-next').hidden = false; }, 1400);
   }
 
@@ -459,6 +471,7 @@
 
   function reveal() {
     canvas.classList.add('gone');
+    react('scratch', 'hop');
     state.scratched = true;
     save();
     $('#scratch-hint').textContent = 'Your destination is revealed';
@@ -469,6 +482,7 @@
     if (!drawing) return;
     drawing = false;
     lastPt = null;
+    document.getElementById('chars-scratch').classList.remove('lean');
     checkReveal();
   }
 
@@ -480,6 +494,7 @@
       drawing = true;
       lastPt = null;
       foil.setPointerCapture(e.pointerId);
+      react('scratch', 'lean');
       scratchAt(e);
     });
     foil.addEventListener('pointermove', function (e) { if (drawing) scratchAt(e); });
@@ -498,9 +513,32 @@
         img.className = 'guide guide-' + (g.size || 'small');
         img.src = g.src;
         img.alt = g.alt || 'Bubu and Dudu';
-        img.style.animationDelay = (i * 0.7).toFixed(1) + 's';
+        if (i) img.style.animationDelay = (i * 0.7).toFixed(1) + 's';
         box.appendChild(img);
       });
+    });
+  }
+
+  // One-shot reaction on a screen's pair: cheer, hop, wobble, nudge, sway or lean.
+  function react(screen, name) {
+    var box = document.getElementById('chars-' + screen);
+    if (!box) return;
+    box.classList.remove(name);
+    void box.offsetWidth;
+    box.classList.add(name);
+    setTimeout(function () { box.classList.remove(name); }, 1400);
+  }
+
+  // A tap on the pair raises three gold hearts.
+  function heartsAt(e) {
+    [0, 1, 2].forEach(function (i) {
+      var heart = el('span', 'heart', '\u2665');
+      heart.style.left = e.clientX + 'px';
+      heart.style.top = e.clientY + 'px';
+      heart.style.setProperty('--dx', ((i - 1) * 26) + 'px');
+      heart.style.animationDelay = (i * 0.08).toFixed(2) + 's';
+      document.body.appendChild(heart);
+      setTimeout(function () { heart.remove(); }, 2000);
     });
   }
 
@@ -614,6 +652,15 @@
       b.addEventListener('click', function () { showTab(b.dataset.tab); });
     });
     $('#dice-btn').addEventListener('click', roll);
+
+    document.querySelectorAll('.characters').forEach(function (box) {
+      box.addEventListener('click', function (e) {
+        if (e.target.classList.contains('guide')) heartsAt(e);
+      });
+    });
+    document.addEventListener('visibilitychange', function () {
+      document.documentElement.classList.toggle('paused', document.hidden);
+    });
 
     setupPreview();
     renderGuides();

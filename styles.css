@@ -114,22 +114,97 @@ button { font: inherit; color: inherit; }
 .stage { width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: center; }
 
 .characters {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: center;
   gap: 10px;
-  margin-top: 18px;
+  width: -webkit-fit-content;
+  width: fit-content;
+  max-width: 100%;
+  margin: 18px auto 0;
 }
-.guide { display: block; height: auto; animation: float 7s ease-in-out infinite alternate; }
+.guide {
+  display: block;
+  height: auto;
+  filter: drop-shadow(0 12px 10px rgba(74, 20, 32, .14));
+  animation: idle var(--dur, 7s) ease-in-out infinite alternate;
+  animation-delay: var(--delay, 0s);
+}
 .guide-large { width: 200px; }
 .guide-medium { width: 160px; }
 .guide-small { width: 110px; }
 
-@keyframes float {
-  from { transform: translateY(0); }
-  to { transform: translateY(-9px); }
+/* Close enough to feel alive, out of step enough not to look mechanical */
+#chars-envelope .guide { --dur: 6.2s; --delay: 0s; }
+#chars-now .guide { --dur: 7.4s; --delay: .4s; }
+#chars-scratch .guide { --dur: 6.8s; --delay: .8s; }
+#chars-firsts .guide { --dur: 7.8s; --delay: .2s; }
+#chars-dice .guide { --dur: 6.5s; --delay: .6s; }
+#chars-memories .guide { --dur: 7.1s; --delay: .3s; }
+#chars-letter .guide { --dur: 7.6s; --delay: .5s; }
+
+@keyframes idle {
+  from { transform: translateY(0) rotate(-1.2deg); }
+  to { transform: translateY(-9px) rotate(1.2deg); }
 }
+
+/* One-shot reactions, played on the container so the idle loop is untouched */
+.characters.cheer { animation: cheer .9s ease; }
+.characters.hop { animation: hop .8s ease; }
+.characters.wobble { animation: wobble .9s ease; }
+.characters.nudge { animation: nudge .5s ease; }
+.characters.sway { animation: sway 1.2s ease; }
+.characters.lean { animation: lean .6s ease forwards; }
+
+@keyframes cheer {
+  0%, 100% { transform: none; }
+  30% { transform: translateY(-12px) rotate(-3deg); }
+  55% { transform: translateY(0); }
+  75% { transform: translateY(-5px) rotate(2deg); }
+}
+@keyframes hop {
+  0%, 100% { transform: none; }
+  40% { transform: translateY(-14px); }
+  70% { transform: translateY(0) scale(1.02, .98); }
+}
+@keyframes wobble {
+  0%, 100% { transform: none; }
+  20% { transform: rotate(-4deg) translateY(-2px); }
+  40% { transform: rotate(4deg); }
+  60% { transform: rotate(-3deg); }
+  80% { transform: rotate(2deg); }
+}
+@keyframes nudge {
+  0%, 100% { transform: none; }
+  45% { transform: translateY(-5px); }
+}
+@keyframes sway {
+  0%, 100% { transform: none; }
+  50% { transform: translateY(-6px) rotate(2deg); }
+}
+@keyframes lean {
+  to { transform: translateY(-4px) rotate(3deg); }
+}
+
+/* Gold heart for a tap on the pair */
+.heart {
+  position: fixed;
+  z-index: 20;
+  color: var(--gold);
+  font-size: 18px;
+  line-height: 1;
+  pointer-events: none;
+  animation: heart-rise 1.5s ease-out forwards;
+}
+@keyframes heart-rise {
+  from { opacity: 0; transform: translate(-50%, 0) scale(.6); }
+  20% { opacity: 1; }
+  to { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -70px) scale(1.1); }
+}
+
+html.paused .guide, html.paused .characters, html.paused .heart { animation-play-state: paused; }
 
 /* 1. Envelope */
 .envelope {

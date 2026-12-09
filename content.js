@@ -141,7 +141,9 @@ window.CONTENT = {
     envelope: [{ src: "assets/bubu-dudu.png", alt: "Bubu and Dudu sharing cookies", size: "large" }],
     now: [{ src: "assets/bubu-dudu.png", alt: "Bubu and Dudu sharing cookies", size: "medium" }],
     scratch: [{ src: "assets/bubu-dudu.png", alt: "Bubu and Dudu sharing cookies", size: "small" }],
-    dice: [],
+    firsts: [{ src: "assets/bubu-dudu.png", alt: "Bubu and Dudu sharing cookies", size: "small" }],
+    dice: [{ src: "assets/bubu-dudu.png", alt: "Bubu and Dudu sharing cookies", size: "small" }],
+    memories: [{ src: "assets/bubu-dudu.png", alt: "Bubu and Dudu sharing cookies", size: "small" }],
     letter: [{ src: "assets/bubu-dudu.png", alt: "Bubu and Dudu sharing cookies", size: "small" }]
   },
 
