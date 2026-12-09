@@ -27,6 +27,7 @@
 
   var state = load();
   var activeTab = 'now';
+  var lastDay = '';
   var holding = null;
   var rollTimer = null;
   var canvas = null, ctx = null, dpr = 1;
@@ -212,6 +213,28 @@
     updateClocks(t);
   }
 
+  // Rows of links to the airline, the PDF and the Apple Wallet passes.
+  function renderTickets() {
+    var card = $('#tickets-card');
+    var box = $('#ticket-links');
+    var rows = (C.tickets || []).filter(function (t) { return t && t.url; });
+    card.hidden = !rows.length && !C.baggageNote;
+    $('#baggage-info').hidden = !C.baggageNote;
+    box.textContent = '';
+    rows.forEach(function (t) {
+      var link = el('a', 'ticket-row');
+      link.href = t.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      var body = el('span', 'ticket-row-body');
+      body.appendChild(el('span', 'ticket-row-label', t.label));
+      if (t.detail) body.appendChild(el('span', 'ticket-row-detail', t.detail));
+      link.appendChild(body);
+      link.appendChild(el('span', 'ticket-row-arrow', '\u203A'));
+      box.appendChild(link);
+    });
+  }
+
   /* ---------- Plans ---------- */
 
   function dayCard(day, t, isToday) {
@@ -315,8 +338,11 @@
       var status = collectedAt ? 'collected' : (t >= Date.parse(s.unlockAt) ? 'ready' : 'locked');
       var card = el('div', 'stamp ' + status);
       var disc = el('div', 'stamp-disc');
-      var core = el('span', '', status === 'collected' ? 'Stamped' : status === 'ready' ? 'Hold' : 'Not yet');
-      disc.appendChild(core);
+      if (status === 'collected') {
+        disc.appendChild(art('passport-stamp', 'art stamp-art'));
+      } else {
+        disc.appendChild(el('span', '', status === 'ready' ? 'Hold' : 'Not yet'));
+      }
       card.appendChild(disc);
 
       var info = el('div', 'stamp-info');
@@ -334,6 +360,31 @@
 
   /* ---------- Date dice ---------- */
 
+  // The die shows 1 to 6 pips.
+  var DIE_DOTS = [
+    [],
+    [[2, 2]],
+    [[1, 1], [3, 3]],
+    [[1, 1], [2, 2], [3, 3]],
+    [[1, 1], [1, 3], [3, 1], [3, 3]],
+    [[1, 1], [1, 3], [2, 2], [3, 1], [3, 3]],
+    [[1, 1], [1, 3], [2, 1], [2, 3], [3, 1], [3, 3]]
+  ];
+  var dieFace = 1;
+
+  function drawDie(n) {
+    dieFace = n;
+    var die = $('#die');
+    die.textContent = '';
+    DIE_DOTS[n].forEach(function (p) {
+      var pip = el('span', 'pip');
+      pip.style.gridArea = p[0] + ' / ' + p[1];
+      die.appendChild(pip);
+    });
+  }
+
+  function renderDie() { drawDie(dieFace); }
+
   function roll() {
     var faces = (C.dice || []).filter(function (x) { return x && String(x).trim(); });
     var out = $('#dice-result');
@@ -341,21 +392,28 @@
       out.textContent = 'Add your adventures to the dice list in content.js.';
       return;
     }
-    var btn = $('#dice-btn');
-    var count = 0;
+    var btn = $('#dice-btn'), die = $('#die'), count = 0;
+    var win = Math.floor(Math.random() * faces.length);
     clearInterval(rollTimer);
     btn.disabled = true;
+    die.classList.remove('roll');
+    void die.offsetWidth;
+    die.classList.add('roll');
+    // The die lands on the chosen adventure's number.
+    setTimeout(function () { drawDie((win % 6) + 1); }, 600);
     react('dice', 'wobble');
+
     rollTimer = setInterval(function () {
       count++;
       out.textContent = faces[Math.floor(Math.random() * faces.length)];
-      if (count >= 12) {
+      if (count >= 14) {
         clearInterval(rollTimer);
-        out.textContent = faces[Math.floor(Math.random() * faces.length)];
+        out.textContent = faces[win];
+        die.classList.remove('roll');
         btn.disabled = false;
         react('dice', 'hop');
       }
-    }, 70);
+    }, 100);
   }
 
   /* ---------- Memories ---------- */
@@ -432,16 +490,31 @@
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     RENDER[name]();
+    lastDay = vegasDay(now());
     react(name, 'nudge');
     window.scrollTo(0, 0);
   }
 
   function tick() {
+    var t = now();
+    if (activeTab === 'now') {
+      renderNow();
+      return;
+    }
     if (activeTab === 'firsts') {
       if (!holding) renderPassport();
       return;
     }
-    RENDER[activeTab]();
+    if (activeTab === 'letter') {
+      renderLetter();
+      return;
+    }
+    // Days and prompts only change at midnight, so do not rebuild a list on every second.
+    var day = vegasDay(t);
+    if (day !== lastDay) {
+      lastDay = day;
+      RENDER[activeTab]();
+    }
   }
 
   /* ---------- Envelope ---------- */
@@ -577,6 +650,7 @@
         img.className = 'guide guide-' + (g.size || 'small');
         img.src = g.src;
         img.alt = g.alt || 'Bubu and Dudu';
+        img.draggable = false;
         if (i) img.style.animationDelay = (i * 0.7).toFixed(1) + 's';
         box.appendChild(img);
       });
@@ -593,17 +667,45 @@
     setTimeout(function () { box.classList.remove(name); }, 1400);
   }
 
-  // A tap on the pair raises three gold hearts.
-  function heartsAt(e) {
+  // Hearts come in gold, burgundy and rose, each with its own drift and spin.
+  var HEART_COLORS = ['var(--gold)', 'var(--burgundy)', '#D98A9A'];
+  var lastHeart = 0;
+
+  // Hearts are placed inside the pair's own box, so x and y are relative to it.
+  function heart(box, x, y) {
+    var node = el('span', 'heart', '\u2665');
+    node.style.left = x + 'px';
+    node.style.top = y + 'px';
+    node.style.color = HEART_COLORS[Math.floor(Math.random() * HEART_COLORS.length)];
+    node.style.fontSize = (14 + Math.random() * 12).toFixed(0) + 'px';
+    node.style.animationDuration = (1.3 + Math.random() * 0.6).toFixed(2) + 's';
+    node.style.setProperty('--dx', ((Math.random() - 0.5) * 70).toFixed(0) + 'px');
+    node.style.setProperty('--dy', (-40 - Math.random() * 60).toFixed(0) + 'px');
+    node.style.setProperty('--rot', ((Math.random() - 0.5) * 70).toFixed(0) + 'deg');
+    box.appendChild(node);
+    setTimeout(function () { node.remove(); }, 2000);
+  }
+
+  function localPoint(box, e) {
+    var r = box.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  // A tap raises three hearts in a small fan.
+  function heartsAt(box, e) {
+    var p = localPoint(box, e);
     [0, 1, 2].forEach(function (i) {
-      var heart = el('span', 'heart', '\u2665');
-      heart.style.left = e.clientX + 'px';
-      heart.style.top = e.clientY + 'px';
-      heart.style.setProperty('--dx', ((i - 1) * 26) + 'px');
-      heart.style.animationDelay = (i * 0.08).toFixed(2) + 's';
-      document.body.appendChild(heart);
-      setTimeout(function () { heart.remove(); }, 2000);
+      setTimeout(function () { heart(box, p.x + (i - 1) * 10, p.y); }, i * 90);
     });
+  }
+
+  // A swipe leaves a trail, one heart at a time.
+  function heartTrail(box, e) {
+    var t = performance.now();
+    if (t - lastHeart < 70) return;
+    lastHeart = t;
+    var p = localPoint(box, e);
+    heart(box, p.x, p.y);
   }
 
   /* ---------- Screens and routing ---------- */
@@ -709,6 +811,12 @@
     $('#hotel-name').textContent = C.destination.hotel;
     $('#hotel-address').textContent = C.destination.address;
     $('#baggage').textContent = C.baggageNote;
+    $('#baggage-info').addEventListener('click', function () {
+      var note = $('#baggage-note');
+      note.hidden = !note.hidden;
+      this.setAttribute('aria-expanded', note.hidden ? 'false' : 'true');
+    });
+    renderTickets();
     $('#map-btn').href = 'https://maps.apple.com/?ll=' + C.destination.lat + ',' + C.destination.lng +
       '&q=' + encodeURIComponent(C.destination.hotel);
 
@@ -718,9 +826,20 @@
     $('#dice-btn').addEventListener('click', roll);
 
     document.querySelectorAll('.characters').forEach(function (box) {
-      box.addEventListener('click', function (e) {
-        if (e.target.classList.contains('guide')) heartsAt(e);
+      var pressing = false;
+
+      box.addEventListener('pointerdown', function (e) {
+        if (!e.target.classList.contains('guide')) return;
+        pressing = true;
+        lastHeart = 0;
+        heartsAt(box, e);
       });
+      box.addEventListener('pointermove', function (e) {
+        if (pressing && e.target.classList.contains('guide')) heartTrail(box, e);
+      });
+      box.addEventListener('pointerup', function () { pressing = false; });
+      box.addEventListener('pointercancel', function () { pressing = false; });
+      box.addEventListener('pointerleave', function () { pressing = false; });
     });
     document.addEventListener('visibilitychange', function () {
       document.documentElement.classList.toggle('paused', document.hidden);
@@ -728,6 +847,7 @@
 
     setupPreview();
     renderGuides();
+    renderDie();
     route();
     setInterval(tick, 1000);
 

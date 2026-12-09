@@ -38,6 +38,26 @@ window.CONTENT = {
   // Shown on Right Now, under the flights
   baggageNote: "One 23 kg checked bag. No free carry-on.",
 
+  // Tickets card on Right Now. Each row opens in a new tab.
+  // Leave a url empty to hide that row; add the PDF or Apple Wallet pass when you have it.
+  tickets: [
+    {
+      label: "WestJet",
+      detail: "Check in and see boarding passes",
+      url: "https://www.westjet.com/en-ca/manage.html"
+    },
+    {
+      label: "Apple Wallet",
+      detail: "Boarding pass, after check-in",
+      url: ""
+    },
+    {
+      label: "Full ticket",
+      detail: "PDF with every flight",
+      url: ""
+    }
+  ],
+
   // Itinerary: one card per day, in date order.
   //   date:  "2026-12-27"  the day in Las Vegas time; the card unlocks at 12:00 am that day.
   //   title: the day's heading, shown on its card.
@@ -139,7 +159,8 @@ window.CONTENT = {
     }
   ],
 
-  // Date dice: one of these is picked at random. Nothing else is ever picked.
+  // Date dice: one to six mini-adventures, one for each die face.
+  // The die lands on the chosen adventure's number.
   dice: [
     "[PLACEHOLDER: mini-adventure 1]",
     "[PLACEHOLDER: mini-adventure 2]",

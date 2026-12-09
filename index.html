@@ -59,6 +59,23 @@
         <text x="60" y="70" text-anchor="middle" font-family="Georgia, serif" font-size="26" font-style="italic" fill="#F0D89A">J &amp; P</text>
       </symbol>
 
+      <symbol id="map-pin" viewBox="0 0 120 120">
+        <path d="M20 38 L46 30 L74 38 L100 30 V86 L74 94 L46 86 L20 94 Z"
+          fill="#FFFCF5" stroke="#C9A24B" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M46 30 V86 M74 38 V94" fill="none" stroke="#E8D3A0" stroke-width="2.5"/>
+        <path d="M32 74 C46 72 58 68 71 60" fill="none" stroke="#C9A24B" stroke-width="2.6"
+          stroke-dasharray="1 7" stroke-linecap="round"/>
+        <path d="M76 18 C66.5 18 59 25.5 59 35 C59 46.5 70 57 76 63 C82 57 93 46.5 93 35 C93 25.5 85.5 18 76 18 Z"
+          fill="#6B1E2E"/>
+        <circle cx="76" cy="35" r="6" fill="#FFF6E8"/>
+      </symbol>
+
+      <symbol id="passport-stamp" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="52" fill="none" stroke="#6B1E2E" stroke-width="4"/>
+        <circle cx="60" cy="60" r="44" fill="none" stroke="#6B1E2E" stroke-width="1.6" stroke-dasharray="2 4"/>
+        <path d="M60 29 L67.6 49.5 L89.5 50.4 L72.4 64 L78.2 85.1 L60 73 L41.8 85.1 L47.6 64 L30.5 50.4 L52.4 49.5 Z" fill="#C9A24B"/>
+      </symbol>
+
       <symbol id="eiffel" viewBox="0 0 200 300">
         <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M10 292 H190"/>
@@ -145,11 +162,21 @@
           <p class="eyebrow">Stay</p>
           <h3 id="hotel-name"></h3>
           <p id="hotel-address"></p>
-          <a class="btn" id="map-btn" target="_blank" rel="noopener">Open in Apple Maps</a>
+          <a class="map-btn" id="map-btn" target="_blank" rel="noopener" aria-label="Open the hotel in Apple Maps">
+            <svg class="map-art" aria-hidden="true"><use href="#map-pin"/></svg>
+          </a>
         </div>
-        <div class="card">
-          <p class="eyebrow">Baggage</p>
-          <p id="baggage"></p>
+        <div class="card" id="tickets-card" hidden>
+          <div class="card-head">
+            <p class="eyebrow">Tickets</p>
+            <button class="info-btn" id="baggage-info" type="button" aria-expanded="false"
+              aria-controls="baggage-note" aria-label="Baggage information">i</button>
+          </div>
+          <div id="ticket-links"></div>
+          <div class="baggage-note" id="baggage-note" hidden>
+            <p class="eyebrow">Baggage</p>
+            <p id="baggage"></p>
+          </div>
         </div>
         <div class="characters" id="chars-now"></div>
       </div>
@@ -169,9 +196,11 @@
 
       <div class="panel" id="panel-dice" hidden>
         <h2>Date dice</h2>
-        <p class="sub">Roll for a mini-adventure from our list.</p>
+        <p class="sub">Tap the dice for a mini-adventure from our list.</p>
+        <button class="die-scene" id="dice-btn" type="button" aria-label="Roll the dice">
+          <span class="die" id="die"></span>
+        </button>
         <div class="dice-face" id="dice-result">Roll to pick from our list.</div>
-        <button class="btn" id="dice-btn" type="button">Roll the dice</button>
         <div class="characters" id="chars-dice"></div>
       </div>
 
