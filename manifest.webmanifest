@@ -13,6 +13,12 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    },
+    {
+      "src": "assets/bubu-dudu.png",
+      "sizes": "500x500",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }

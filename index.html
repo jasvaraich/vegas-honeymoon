@@ -10,7 +10,10 @@
   <meta name="description" content="A surprise honeymoon guide for our first trip to America.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <!-- iOS reads apple-touch-icon only when the Home Screen bookmark is added.
+       It ignores SVG, so point this at a PNG. Keep the filename and this line
+       explain to her if the icon changes again. -->
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/bubu-dudu.png">
   <title>Our American Honeymoon</title>
   <link rel="stylesheet" href="styles.css">
 </head>
