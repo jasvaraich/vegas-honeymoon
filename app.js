@@ -38,6 +38,11 @@
   function $(sel) { return document.querySelector(sel); }
   function pad(n) { return n < 10 ? '0' + n : String(n); }
 
+  // Anything still in [PLACEHOLDER ...] is hidden from her until filled in.
+  function isPlaceholder(s) {
+    return typeof s === 'string' && s.indexOf('[PLACEHOLDER') === 0;
+  }
+
   function el(tag, cls, text) {
     var node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -130,8 +135,8 @@
 
   // The three rows the Now tab shows: the one just before, the one happening
   // now, and the one after.
-  function livePlans(t) {
-    var rows = allRows();
+  function livePlans(t, rowsIn) {
+    var rows = rowsIn || allRows();
     var out = { last: null, current: null, next: null, done: false };
     var i;
     for (i = 0; i < rows.length; i++) {
@@ -196,7 +201,10 @@
 
   function renderNow() {
     var t = now();
-    var live = livePlans(t);
+    var rows = allRows();
+    // Placeholder rows are not plans until they are filled in.
+    rows = rows.filter(function (r) { return !isPlaceholder(r.title); });
+    var live = livePlans(t, rows);
     var nextOpen = live.next ? dayOpen(live.next.day.date, t) : false;
     var sig = [rowKey(live.last), rowKey(live.current), rowKey(live.next), nextOpen ? '1' : '0'].join('|');
 
@@ -242,7 +250,9 @@
     var card = el('article', 'day-card' + (open ? '' : ' sealed') + (isToday ? ' today' : ''));
     var head = el('div', 'day-head');
     head.appendChild(el('p', 'eyebrow', fmtLong(day.date) + (isToday ? ' · Today' : '')));
-    head.appendChild(el('h3', '', day.title));
+    head.appendChild(el('h3', '', open
+      ? (isPlaceholder(day.title) ? 'Our day' : day.title)
+      : 'A sealed day'));
     card.appendChild(head);
 
     if (!open) {
@@ -253,8 +263,13 @@
       return card;
     }
 
+    var rows = day.rows.filter(function (r) { return !isPlaceholder(r.title); });
+    if (!rows.length) {
+      card.appendChild(el('p', 'sub', 'More details coming soon.'));
+      return card;
+    }
     var list = el('ol', 'timeline');
-    day.rows.forEach(function (r) {
+    rows.forEach(function (r) {
       var li = el('li', 'step');
       li.appendChild(el('span', 'when', r.when || ''));
       var body = el('div', 'step-body');
@@ -386,10 +401,12 @@
   function renderDie() { drawDie(dieFace); }
 
   function roll() {
-    var faces = (C.dice || []).filter(function (x) { return x && String(x).trim(); });
+    var faces = (C.dice || []).filter(function (x) {
+      return x && String(x).trim() && !isPlaceholder(String(x));
+    });
     var out = $('#dice-result');
     if (!faces.length) {
-      out.textContent = 'Add your adventures to the dice list in content.js.';
+      out.textContent = 'Our adventures are still being planned. Roll again soon.';
       return;
     }
     var btn = $('#dice-btn'), die = $('#die'), count = 0;
@@ -464,7 +481,9 @@
       react('letter', 'sway');
     }
     box.appendChild(el('h3', '', C.letter.title));
-    C.letter.paragraphs.forEach(function (p) { box.appendChild(el('p', '', p)); });
+    var paras = (C.letter.paragraphs || []).filter(function (p) { return !isPlaceholder(p); });
+    if (!paras.length) paras = ['One more surprise is on its way.'];
+    paras.forEach(function (p) { box.appendChild(el('p', '', p)); });
     box.appendChild(el('p', 'signature', C.letter.signature));
   }
 
