@@ -58,6 +58,15 @@ window.CONTENT = {
     }
   ],
 
+  // Forecast locations. Plans default to the Las Vegas Strip.
+  weatherPlaces: {
+    vegas: { label: "Las Vegas", lat: 36.1125, lng: -115.1722, offset: "-08:00" },
+    calgary: { label: "Calgary", lat: 51.0447, lng: -114.0719, offset: "-06:00" },
+    yyc: { label: "YYC", lat: 51.1139, lng: -114.0203, offset: "-06:00" },
+    yeg: { label: "YEG", lat: 53.3097, lng: -113.5797, offset: "-06:00" },
+    las: { label: "LAS", lat: 36.0840, lng: -115.1537, offset: "-08:00" }
+  },
+
   // Itinerary: one card per day, in date order.
   //   date:  "2026-12-27"  the day in Las Vegas time; the card unlocks at 12:00 am that day.
   //   title: the day's heading, shown on its card.
@@ -65,6 +74,9 @@ window.CONTENT = {
   //     when:   the time label on the left, e.g. "14:10 Calgary". Leave it out for a row with no time.
   //     title:  what it is, e.g. "WestJet: Calgary to Edmonton".
   //     detail: one small line under the title, e.g. "Arrives Edmonton 15:15".
+  //     mapUrl: optional Google Maps pin link shown in Plans.
+  //     weatherPlace: optional key from weatherPlaces; defaults to "vegas".
+  //     arrivalWeatherPlace: optional second location for flights, forecast at untilAt.
   //     at:     the exact moment with its UTC offset, e.g. "2026-12-27T14:10:00-06:00".
   //             Only rows with "at" feed "Next plan" and its countdown; any row may have one.
   //     ticket: optional, e.g. { label: "Trip.com tickets", url: "https://..." }.
@@ -81,10 +93,25 @@ window.CONTENT = {
       title: "Arrival",
       rows: [
         {
+          when: "Morning Calgary",
+          title: "Pack and a big breakfast",
+          weatherPlace: "calgary"
+        },
+        {
+          at: "2026-12-27T11:10:00-06:00",
+          when: "11:10 Calgary",
+          title: "Arrive at YYC",
+          detail: "3 hours before WS 178",
+          weatherPlace: "yyc",
+          untilAt: "2026-12-27T14:10:00-06:00"
+        },
+        {
           at: "2026-12-27T14:10:00-06:00",
           when: "14:10 Calgary",
           title: "WestJet WS 178: Calgary to Edmonton",
           detail: "Arrives Edmonton 15:15",
+          weatherPlace: "yyc",
+          arrivalWeatherPlace: "yeg",
           ticket: { label: "Trip.com tickets", url: "" },
           untilAt: "2026-12-27T15:15:00-06:00"
         },
@@ -92,7 +119,8 @@ window.CONTENT = {
           at: "2026-12-27T15:15:00-06:00",
           when: "15:15 Edmonton",
           title: "Layover in Edmonton",
-          detail: "1h 45m until WS 1472 leaves at 17:00",
+          detail: "1h 45m until WS 1472 leaves at 17:00 · eat here",
+          weatherPlace: "yeg",
           untilAt: "2026-12-27T17:00:00-06:00"
         },
         {
@@ -100,16 +128,57 @@ window.CONTENT = {
           when: "17:00 Edmonton",
           title: "WestJet WS 1472: Edmonton to Las Vegas",
           detail: "Arrives Las Vegas 18:15, Terminal 3",
+          weatherPlace: "yeg",
+          arrivalWeatherPlace: "las",
           ticket: { label: "Trip.com tickets", url: "" },
           untilAt: "2026-12-27T18:15:00-08:00"
         },
-        { title: "[PLACEHOLDER: Las Vegas evening plan]" }
+        {
+          at: "2026-12-27T19:15:00-08:00",
+          when: "19:15 Las Vegas",
+          title: "Check in at Paris Las Vegas",
+          detail: "Credit card (not debit) and government ID · resort fee $54.95 a night",
+          mapUrl: "https://www.google.com/maps/search/?api=1&query=Paris+Las+Vegas+3655+Las+Vegas+Blvd+S",
+          untilAt: "2026-12-27T20:00:00-08:00"
+        },
+        {
+          at: "2026-12-27T20:00:00-08:00",
+          when: "20:00 Las Vegas",
+          title: "Walk past the Bellagio fountains",
+          mapUrl: "https://www.google.com/maps/search/?api=1&query=Fountains+of+Bellagio+3600+Las+Vegas+Blvd+S",
+          untilAt: "2026-12-27T20:45:00-08:00"
+        },
+        {
+          at: "2026-12-27T20:45:00-08:00",
+          when: "20:45 Las Vegas",
+          title: "Secret Pizza at The Cosmopolitan",
+          detail: "About $25 USD · head back to the room afterward",
+          mapUrl: "https://www.google.com/maps/search/?api=1&query=Secret+Pizza+The+Cosmopolitan+3708+Las+Vegas+Blvd+S",
+          untilAt: "2026-12-27T22:00:00-08:00"
+        }
       ]
     },
     {
       date: "2026-12-28",
       title: "[PLACEHOLDER: day title]",
-      rows: [{ title: "[PLACEHOLDER: Dec 28 itinerary row]" }]
+      rows: [
+        {
+          at: "2026-12-28T09:00:00-08:00",
+          when: "09:00 Las Vegas",
+          title: "Breakfast at Earl of Sandwich",
+          detail: "Miracle Mile Shops, Planet Hollywood · about $20 USD for two",
+          mapUrl: "https://www.google.com/maps/search/?api=1&query=Earl+of+Sandwich+Miracle+Mile+Shops+3663+Las+Vegas+Blvd+S",
+          untilAt: "2026-12-28T10:00:00-08:00"
+        },
+        {
+          at: "2026-12-28T10:00:00-08:00",
+          when: "10:00 Las Vegas",
+          title: "Bellagio Conservatory: Postcards from Christmas",
+          detail: "The holiday display · free",
+          mapUrl: "https://www.google.com/maps/search/?api=1&query=Bellagio+Conservatory+3600+Las+Vegas+Blvd+S",
+          untilAt: "2026-12-28T11:30:00-08:00"
+        }
+      ]
     },
     {
       date: "2026-12-29",
@@ -129,10 +198,27 @@ window.CONTENT = {
       title: "Departure",
       rows: [
         {
+          at: "2026-12-30T11:00:00-08:00",
+          when: "11:00 Las Vegas",
+          title: "Check out of Paris",
+          detail: "Bags held at the bell desk",
+          untilAt: "2026-12-30T13:15:00-08:00"
+        },
+        {
+          at: "2026-12-30T13:15:00-08:00",
+          when: "13:15 Las Vegas",
+          title: "Leave for the airport",
+          detail: "Pick up bags at the bell desk first",
+          weatherPlace: "las",
+          untilAt: "2026-12-30T16:45:00-08:00"
+        },
+        {
           at: "2026-12-30T16:45:00-08:00",
           when: "16:45 Las Vegas",
           title: "WestJet WS 1091: Las Vegas to Calgary",
           detail: "From Terminal 3 · arrives Calgary 21:45",
+          weatherPlace: "las",
+          arrivalWeatherPlace: "yyc",
           ticket: { label: "Trip.com tickets", url: "" },
           untilAt: "2026-12-30T21:45:00-06:00"
         }

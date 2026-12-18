@@ -117,7 +117,7 @@
     var out = [];
     C.days.forEach(function (day) {
       day.rows.forEach(function (r) {
-        if (r.at) out.push({ at: r.at, when: r.when, title: r.title, detail: r.detail, ticket: r.ticket, untilAt: r.untilAt, day: day });
+        if (r.at) out.push({ at: r.at, when: r.when, title: r.title, detail: r.detail, ticket: r.ticket, untilAt: r.untilAt, weatherPlace: r.weatherPlace, arrivalWeatherPlace: r.arrivalWeatherPlace, mapUrl: r.mapUrl, day: day });
       });
     });
     return out.sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); });
@@ -144,6 +144,7 @@
       var end = planEnd(rows[i], i, rows);
       if (t < end) {
         out.current = rows[i];
+        out.current.startsAt = Date.parse(rows[i].at);
         out.current.endsAt = end;
         break;
       }
@@ -155,48 +156,135 @@
 
   var liveSig = '';
   var liveClocks = [];
+  var liveBar = null;
+  var liveRows = [];
 
   function rowKey(r) { return r ? r.at + '|' + r.title : ''; }
 
-  function liveCard(row, kind) {
-    var isNow = kind === 'current';
-    var card = el('article', 'live-card ' + (isNow ? 'current' : kind === 'next' ? 'next' : 'done'));
-    card.appendChild(el('p', 'eyebrow', isNow ? 'Happening now' : kind === 'next' ? 'Next' : 'Earlier'));
-    card.appendChild(el(isNow ? 'h2' : 'h3', '', row.title));
-    card.appendChild(el('p', 'sub', (row.when ? row.when + ' · ' : '') + fmtLong(row.day.date)));
-    if (row.detail) card.appendChild(el('p', 'detail', row.detail));
-    if (kind !== 'last' && row.ticket && row.ticket.url) {
-      var link = el('a', 'ticket-link', row.ticket.label || 'Tickets');
-      link.href = row.ticket.url;
-      link.target = '_blank';
-      link.rel = 'noopener';
-      card.appendChild(link);
+  // Rows for one Las Vegas day, timed ones only: these are what the list and
+  // the sheet can show, because only a timed row can be judged as happening.
+  function dayRows(date) {
+    var day = null;
+    C.days.forEach(function (d) { if (d.date === date) day = d; });
+    if (!day) return [];
+    return day.rows.filter(function (r) { return r.at && !isPlaceholder(r.title); })
+      .map(function (r) {
+        return {
+          at: r.at, when: r.when, title: r.title, detail: r.detail, ticket: r.ticket,
+          untilAt: r.untilAt, weatherPlace: r.weatherPlace, arrivalWeatherPlace: r.arrivalWeatherPlace,
+          mapUrl: r.mapUrl, day: day
+        };
+      })
+      .sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); });
+  }
+
+  // A plan is named by its hour and where it happens, so the sheet has
+  // something exact to say even when the row carries no "at".
+  function clockOf(iso) {
+    var d = new Date(iso);
+    var h = d.getUTCHours(), m = d.getUTCMinutes();
+    return pad(h) + ':' + pad(m);
+  }
+
+  function whenLine(row) {
+    var time = row.when ? row.when : clockOf(row.at) + ' Las Vegas';
+    return time + ' \u00B7 ' + fmtLong(row.day.date);
+  }
+
+  // A row's distance, in the words she needs, not in seconds.
+  function relative(ms) {
+    var m = Math.round(ms / 60000);
+    if (m < 1) return 'now';
+    if (m < 60) return m + ' min';
+    var h = Math.floor(m / 60);
+    var rest = m % 60;
+    return rest ? h + 'h ' + (rest < 10 ? '0' : '') + rest : h + 'h';
+  }
+
+  // The hairline under the hero: how much of the plan is behind her.
+  function setBar(frac) {
+    if (liveBar) liveBar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, frac)).toFixed(4) + ')';
+  }
+
+  // A one-line row for a plan that is not happening: earlier today, or next.
+  function liveRow(row, kind) {
+    var node = el('button', 'now-row' + (kind === 'done' ? ' done' : ''));
+    node.type = 'button';
+    node.appendChild(el('span', 'now-dot'));
+    node.appendChild(el('span', 'now-label', kind === 'done' ? 'Earlier' : 'Next'));
+    node.appendChild(el('span', 'now-title', row.title));
+    if (kind === 'next') {
+      var value = el('span', 'now-val');
+      node.appendChild(value);
+      liveClocks.push({ node: value, row: row, kind: kind });
     }
-    if (kind !== 'last') {
-      var clock = el('p', 'countdown', '');
-      card.appendChild(clock);
-      liveClocks.push({ node: clock, row: row, kind: kind });
-    }
+    node.addEventListener('click', function () { openSheet(row, kind); });
+    return node;
+  }
+
+  // The hero is the plan happening now, so it is paper rather than a row: ivory
+  // already means "live" everywhere else in this app.
+  function heroCard(row) {
+    var card = el('article', 'hero');
+    var top = el('div', 'hero-top');
+    top.appendChild(el('span', 'eyebrow', 'Happening now'));
+    card.appendChild(top);
+
+    var button = el('button', 'hero-btn');
+    button.type = 'button';
+    button.appendChild(el('span', 'hero-title', row.title));
+    card.appendChild(button);
+    button.addEventListener('click', function () { openSheet(row, 'current'); });
+
+    var rail = el('div', 'hero-bar');
+    liveBar = el('span', 'hero-bar-fill');
+    rail.appendChild(liveBar);
+    card.appendChild(rail);
     return card;
   }
 
-  function sealedCard(row) {
-    var card = el('article', 'live-card next');
-    card.appendChild(el('p', 'eyebrow', 'Next'));
-    card.appendChild(el('h3', '', 'A sealed plan'));
-    card.appendChild(el('p', 'sub', 'Opens at midnight, Las Vegas time, on ' + fmtLong(row.day.date)));
-    var clock = el('p', 'countdown', '');
-    card.appendChild(clock);
-    liveClocks.push({ node: clock, row: row, kind: 'next' });
-    return card;
+  function sealedRow(row, kind) {
+    var node = el('button', 'now-row');
+    node.type = 'button';
+    node.appendChild(el('span', 'now-dot'));
+    node.appendChild(el('span', 'now-label', kind === 'next' ? 'Next' : 'Later'));
+    node.appendChild(el('span', 'now-title', 'A sealed plan'));
+    node.addEventListener('click', function () { openSheet(row, 'sealed'); });
+    return node;
+  }
+
+  // The rest of today, as one quiet row, when no plan is timed right now.
+  function dayRow(date, count) {
+    var node = el('button', 'now-row');
+    node.type = 'button';
+    node.appendChild(el('span', 'now-dot'));
+    node.appendChild(el('span', 'now-label', 'Later'));
+    node.appendChild(el('span', 'now-title', 'The rest of ' + (date === vegasDay(now()) ? 'today' : fmtLong(date))));
+    node.appendChild(el('span', 'now-val', count + (count === 1 ? ' plan' : ' plans') + ' \u203A'));
+    node.addEventListener('click', function () {
+      showTab('plans');
+      // Scrolling to the day waits for the list to be rebuilt by showTab.
+      setTimeout(function () {
+        var cards = document.querySelectorAll('.day-card');
+        for (var i = 0; i < cards.length; i++) {
+          if (cards[i].textContent.indexOf(fmtLong(date)) !== -1) {
+            cards[i].scrollIntoView({ block: 'start', behavior: 'smooth' });
+            break;
+          }
+        }
+      }, 0);
+    });
+    return node;
   }
 
   function updateClocks(t) {
     liveClocks.forEach(function (c) {
-      c.node.textContent = c.kind === 'current'
-        ? fmtLeft(c.row.endsAt - t) + ' left'
-        : 'in ' + fmtLeft(Date.parse(c.row.at) - t);
+      c.node.textContent = 'in ' + relative(Date.parse(c.row.at) - t);
     });
+    if (liveRows.hero) {
+      var span = liveRows.hero.endsAt - liveRows.hero.startsAt;
+      setBar(span > 0 ? (t - liveRows.hero.startsAt) / span : 0);
+    }
   }
 
   function renderNow() {
@@ -206,40 +294,313 @@
     rows = rows.filter(function (r) { return !isPlaceholder(r.title); });
     var live = livePlans(t, rows);
     var nextOpen = live.next ? dayOpen(live.next.day.date, t) : false;
-    var sig = [rowKey(live.last), rowKey(live.current), rowKey(live.next), nextOpen ? '1' : '0'].join('|');
+    // Nothing timed is happening right now, but today still has plans later.
+    var today = vegasDay(t);
+    var fallback = null;
+    if (!live.current && !live.next) {
+      var left = dayRows(today).filter(function (r) { return Date.parse(r.at) > t; });
+      if (left.length) fallback = { date: today, count: left.length };
+    }
+    var sig = [rowKey(live.last), rowKey(live.current), rowKey(live.next), nextOpen ? '1' : '0',
+      fallback ? fallback.date + ':' + fallback.count : ''].join('|');
 
     if (sig !== liveSig) {
       liveSig = sig;
       liveClocks = [];
+      liveBar = null;
+      liveRows = [];
       var box = $('#now-live');
       box.textContent = '';
-      if (live.last) box.appendChild(liveCard(live.last, 'last'));
-      if (live.current) box.appendChild(liveCard(live.current, 'current'));
-      if (live.next) box.appendChild(nextOpen ? liveCard(live.next, 'next') : sealedCard(live.next));
+      if (live.current) {
+        liveRows.hero = live.current;
+        box.appendChild(heroCard(live.current));
+      }
+      if (live.last) box.appendChild(liveRow(live.last, 'done'));
+      if (fallback) box.appendChild(dayRow(fallback.date, fallback.count));
+      if (live.next) box.appendChild(nextOpen ? liveRow(live.next, 'next') : sealedRow(live.next, 'next'));
       $('#now-done').hidden = !live.done;
     }
     updateClocks(t);
   }
 
-  // Rows of links to the airline, the PDF and the Apple Wallet passes.
-  function renderTickets() {
-    var card = $('#tickets-card');
-    var box = $('#ticket-links');
-    var rows = (C.tickets || []).filter(function (t) { return t && t.url; });
-    card.hidden = !rows.length && !C.baggageNote;
-    $('#baggage-info').hidden = !C.baggageNote;
-    box.textContent = '';
-    rows.forEach(function (t) {
-      var link = el('a', 'ticket-row');
-      link.href = t.url;
-      link.target = '_blank';
-      link.rel = 'noopener';
-      var body = el('span', 'ticket-row-body');
-      body.appendChild(el('span', 'ticket-row-label', t.label));
-      if (t.detail) body.appendChild(el('span', 'ticket-row-detail', t.detail));
-      link.appendChild(body);
-      link.appendChild(el('span', 'ticket-row-arrow', '\u203A'));
-      box.appendChild(link);
+  /* ---------- The sheet: one plan, everything about it ---------- */
+
+  var sheetRow = null;
+
+  function sheetAction(label, href, aria) {
+    var link = el('a', 'sheet-action', label);
+    link.href = href;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    if (aria) link.setAttribute('aria-label', aria);
+    link.appendChild(el('span', 'sheet-action-arrow', '\u203A'));
+    return link;
+  }
+
+  function openSheet(row, kind) {
+    var wrap = $('#sheet-wrap');
+    var actions = $('#sheet-actions');
+    sheetRow = row;
+    $('#sheet-eyebrow').textContent =
+      kind === 'current' ? 'Happening now' : kind === 'next' ? 'Next' : kind === 'done' ? 'Earlier' : 'Sealed';
+    $('#sheet-title').textContent = kind === 'sealed' ? 'A sealed plan' : row.title;
+
+    var when = $('#sheet-when');
+    if (kind === 'sealed') {
+      when.textContent = 'Opens at midnight, Las Vegas time, on ' + fmtLong(row.day.date);
+    } else {
+      when.textContent = whenLine(row);
+      if (kind === 'current') when.textContent += ' \u00B7 ' + relative(row.endsAt - now()) + ' left';
+    }
+
+    var detail = $('#sheet-detail');
+    detail.textContent = kind === 'sealed' ? '' : (row.detail || '');
+    detail.hidden = !detail.textContent;
+
+    actions.textContent = '';
+    var baggage = $('#sheet-baggage');
+    if (baggage) baggage.remove();
+    var weather = $('#sheet-weather');
+    weather.textContent = '';
+    if (kind !== 'sealed') {
+      appendForecast(weather, [forecastReading(row.weatherPlace || 'vegas', row.day, row.at, row.when)]);
+      if (row.ticket && row.ticket.url) {
+        actions.appendChild(sheetAction(row.ticket.label || 'Tickets', row.ticket.url));
+      }
+      if (row.mapUrl) {
+        actions.appendChild(sheetAction('Open in Google Maps', row.mapUrl, 'Open ' + row.title + ' in Google Maps'));
+      }
+    }
+    actions.hidden = !actions.children.length;
+
+    wrap.hidden = false;
+    document.body.classList.add('sheet-open');
+    $('#sheet-close').focus();
+  }
+
+  function closeSheet() {
+    $('#sheet-wrap').hidden = true;
+    document.body.classList.remove('sheet-open');
+    sheetRow = null;
+  }
+
+  // How many of the ticket rows actually have somewhere to go.
+  function ticketCount() {
+    return (C.tickets || []).filter(function (t) { return t && t.url; }).length;
+  }
+
+  function bindSheet() {
+    $('#sheet-scrim').addEventListener('click', closeSheet);
+    $('#sheet-close').addEventListener('click', closeSheet);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !$('#sheet-wrap').hidden) closeSheet();
+    });
+  }
+
+  /* ---------- Stay and tickets, opened from their rows ---------- */
+
+  function openStay() {
+    var wrap = $('#sheet-wrap');
+    $('#sheet-eyebrow').textContent = 'Stay';
+    $('#sheet-title').textContent = C.destination.hotel;
+    $('#sheet-when').textContent = C.destination.address;
+    $('#sheet-detail').textContent = '';
+    $('#sheet-detail').hidden = true;
+    $('#sheet-weather').textContent = '';
+    var actions = $('#sheet-actions');
+    actions.textContent = '';
+    actions.appendChild(sheetAction('Open in Apple Maps', 'https://maps.apple.com/?ll=' +
+      C.destination.lat + ',' + C.destination.lng + '&q=' + encodeURIComponent(C.destination.hotel),
+      'Open the hotel in Apple Maps'));
+    if (C.destination.hotelUrl) {
+      actions.appendChild(sheetAction('Hotel details', C.destination.hotelUrl));
+    }
+    actions.hidden = false;
+    wrap.hidden = false;
+    document.body.classList.add('sheet-open');
+    $('#sheet-close').focus();
+  }
+
+  function openTickets() {
+    var wrap = $('#sheet-wrap');
+    var actions = $('#sheet-actions');
+    $('#sheet-eyebrow').textContent = 'Tickets';
+    $('#sheet-when').textContent = '';
+    $('#sheet-detail').textContent = '';
+    $('#sheet-detail').hidden = true;
+    $('#sheet-weather').textContent = '';
+    var baggage = $('#sheet-baggage');
+    if (baggage) baggage.remove();
+
+    var links = (C.tickets || []).filter(function (t) { return t && t.url; });
+    $('#sheet-title').textContent = links.length
+      ? links.length + (links.length === 1 ? ' document' : ' documents')
+      : 'No documents yet';
+    actions.textContent = '';
+    links.forEach(function (t) {
+      actions.appendChild(sheetAction(t.label, t.url, t.detail));
+    });
+    if (C.baggageNote) {
+      var note = el('div', 'sheet-note');
+      note.id = 'sheet-baggage';
+      note.appendChild(el('p', 'eyebrow', 'Baggage'));
+      note.appendChild(el('p', '', C.baggageNote));
+      wrap.querySelector('.sheet').insertBefore(note, $('#sheet-close'));
+    }
+    actions.hidden = !actions.children.length;
+    wrap.hidden = false;
+    document.body.classList.add('sheet-open');
+    $('#sheet-close').focus();
+  }
+
+  // The rows of links to the airline, the PDF and the Apple Wallet passes. They
+  // are drawn into the sheet: the Now tab only says that the documents exist.
+
+  /* ---------- Activity weather ---------- */
+
+  var FORECAST_DAYS = 16;
+  var DAY_MS = 86400000;
+  var forecastCache = {};
+
+  function loadForecast(key, place) {
+    var entry = forecastCache[key];
+    if (entry && Date.now() < entry.expiresAt) return entry.promise;
+
+    var params = new URLSearchParams({
+      latitude: place.lat,
+      longitude: place.lng,
+      hourly: 'temperature_2m,weather_code,is_day',
+      timezone: 'auto',
+      timeformat: 'unixtime',
+      forecast_days: FORECAST_DAYS
+    });
+    entry = { expiresAt: Date.now() + 30 * 60 * 1000 };
+    forecastCache[key] = entry;
+    entry.promise = fetch('https://api.open-meteo.com/v1/forecast?' + params).then(function (res) {
+      if (!res.ok) throw new Error('Forecast request failed');
+      return res.json();
+    }).then(function (data) {
+      var hourly = data.hourly;
+      if (!hourly || !['time', 'temperature_2m', 'weather_code', 'is_day'].every(function (field) {
+        return Array.isArray(hourly[field]);
+      })) throw new Error('Missing hourly forecast');
+      return hourly;
+    }).catch(function () {
+      entry.expiresAt = Date.now() + 60 * 1000;
+      return null;
+    });
+    return entry.promise;
+  }
+
+  // Return the icon and a description for the reading's accessible label.
+  function weatherCondition(code, isDay) {
+    if (code === 0 || code === 1) return [isDay === 0 ? 'moon' : 'sun', code === 0 ? 'Clear' : 'Mostly clear'];
+    if (code === 2) return [isDay === 0 ? 'partly-cloudy-night' : 'partly-cloudy', 'Partly cloudy'];
+    if (code === 3) return ['cloud', 'Overcast'];
+    if (code === 45 || code === 48) return ['fog', 'Fog'];
+    if (code === 51 || code === 53 || code === 55) return ['rain', 'Drizzle'];
+    if (code === 56 || code === 57) return ['rain', 'Freezing drizzle'];
+    if (code === 66 || code === 67) return ['rain', 'Freezing rain'];
+    if (code >= 61 && code <= 65) return ['rain', 'Rain'];
+    if (code >= 71 && code <= 77) return ['snow', 'Snow'];
+    if (code >= 80 && code <= 82) return ['rain', 'Rain showers'];
+    if (code === 85 || code === 86) return ['snow', 'Snow showers'];
+    if (code >= 95) return ['storm', 'Thunderstorms'];
+    return null;
+  }
+
+  function weatherSummary(hourly, start, hours) {
+    if (!hourly) return null;
+    var temperatures = [];
+    var condition = null;
+    var closest = Infinity;
+    var midpoint = start + (hours - 1) * 1800;
+    for (var hour = start; hour < start + hours * 3600; hour += 3600) {
+      var i = hourly.time.indexOf(hour);
+      if (i === -1) continue;
+      var temp = hourly.temperature_2m[i];
+      if (Number.isFinite(temp)) temperatures.push(Math.round(temp));
+      var sample = weatherCondition(hourly.weather_code[i], hourly.is_day[i]);
+      var distance = Math.abs(hour - midpoint);
+      if (sample && distance < closest) {
+        condition = sample;
+        closest = distance;
+      }
+    }
+    if (!temperatures.length) return null;
+    return { low: Math.min.apply(null, temperatures), high: Math.max.apply(null, temperatures), condition: condition };
+  }
+
+  // One reading for a plan, as data: nothing is drawn until every reading for
+  // the row has loaded, so a flight always shows departure before arrival.
+  function forecastReading(key, day, at, when) {
+    var place = C.weatherPlaces[key];
+    if (!place) return Promise.resolve(null);
+
+    // Untimed plans use a local part-of-day range instead of a guessed start time.
+    var period = (when || '').split(' ')[0].toLowerCase();
+    var windowHours = { morning: [6, 12], afternoon: [12, 18], evening: [18, 24] }[period] || [0, 24];
+    var localMidnight = Date.parse(day.date + 'T00:00:00' + place.offset);
+    var startMs = at ? Date.parse(at) : localMidnight + windowHours[0] * 3600000;
+    var hours = at ? 1 : windowHours[1] - windowHours[0];
+    var start = Math.floor(startMs / 3600000) * 3600;
+    var offsetMs = Date.parse('1970-01-01T00:00:00' + place.offset);
+    var dayDistance = Math.floor((startMs - offsetMs) / DAY_MS) - Math.floor((Date.now() - offsetMs) / DAY_MS);
+    if (dayDistance < 0 || dayDistance >= FORECAST_DAYS) return Promise.resolve(null);
+
+    return loadForecast(key, place).then(function (hourly) {
+      var summary = weatherSummary(hourly, start, hours);
+      if (!summary) return null;
+      var low = String(summary.low).replace('-', '−');
+      var high = String(summary.high).replace('-', '−');
+      // Degrees only: the unit is spelled out for her screen reader instead.
+      var range = low === high ? high + '°' : low + '° / ' + high + '°';
+      var spoken = low === high ? summary.high : summary.low + ' to ' + summary.high;
+      var label = place.label + ': ' + spoken + ' degrees Celsius';
+      if (summary.condition) label += ', ' + summary.condition[1];
+      return { place: place, range: range, condition: summary.condition, label: label };
+    });
+  }
+
+  // A quiet line of weather under a plan. Two readings are a departure and an
+  // arrival, so each one carries its place to tell them apart.
+  // Open-Meteo asks for a credit; it is only owed once one of its readings is
+  // actually on screen, so the footer appears with the first line of weather.
+  var weatherSource = null;
+  var weatherSourceBox = null;
+
+  function showWeatherSource() {
+    if (!weatherSourceBox) weatherSourceBox = $('#panel-plans');
+    if (weatherSource || !weatherSourceBox) return;
+    weatherSource = el('p', 'weather-source');
+    weatherSource.appendChild(document.createTextNode('Weather by '));
+    var link = el('a', '', 'Open-Meteo');
+    link.href = 'https://open-meteo.com/';
+    link.target = '_blank';
+    link.rel = 'noopener';
+    weatherSource.appendChild(link);
+    weatherSourceBox.appendChild(weatherSource);
+  }
+
+  function appendForecast(body, readings) {
+    Promise.all(readings).then(function (loaded) {
+      var found = loaded.filter(Boolean);
+      if (!found.length) return;
+      showWeatherSource();
+      var named = found.length > 1;
+      var line = el('div', 'step-weather');
+      found.forEach(function (item, i) {
+        if (i) line.appendChild(el('span', 'weather-sep', '·'));
+        var reading = el('span', 'weather-reading');
+        if (item.condition) reading.appendChild(art('weather-' + item.condition[0], 'weather-icon'));
+        if (named) reading.appendChild(el('span', 'weather-place', item.place.label));
+        reading.appendChild(el('span', 'weather-temp', item.range));
+        reading.setAttribute('role', 'img');
+        reading.setAttribute('aria-label', item.label);
+        reading.title = item.label;
+        line.appendChild(reading);
+      });
+      body.appendChild(line);
     });
   }
 
@@ -273,8 +634,24 @@
       var li = el('li', 'step');
       li.appendChild(el('span', 'when', r.when || ''));
       var body = el('div', 'step-body');
-      body.appendChild(el('p', 'step-title', r.title));
+      var heading = el('div', 'step-heading');
+      heading.appendChild(el('p', 'step-title', r.title));
+      if (r.mapUrl) {
+        var map = el('a', 'step-map');
+        map.href = r.mapUrl;
+        map.target = '_blank';
+        map.rel = 'noopener';
+        map.setAttribute('aria-label', 'Open ' + r.title + ' in Google Maps');
+        map.appendChild(art('map-pin', 'step-map-icon'));
+        heading.appendChild(map);
+      }
+      body.appendChild(heading);
       if (r.detail) body.appendChild(el('p', 'step-detail', r.detail));
+      var readings = [forecastReading(r.weatherPlace || 'vegas', day, r.at, r.when)];
+      if (r.arrivalWeatherPlace && r.untilAt) {
+        readings.push(forecastReading(r.arrivalWeatherPlace, day, r.untilAt, ''));
+      }
+      appendForecast(body, readings);
       li.appendChild(body);
       list.appendChild(li);
     });
@@ -287,6 +664,11 @@
     var today = vegasDay(t);
     var list = $('#itinerary-list');
     list.textContent = '';
+    // Drop the weather credit with the lines it was standing for.
+    if (weatherSource && weatherSourceBox && weatherSource.parentNode === weatherSourceBox) {
+      weatherSourceBox.removeChild(weatherSource);
+    }
+    weatherSource = null;
     var todays = C.days.filter(function (d) { return d.date === today; });
     var others = C.days.filter(function (d) { return d.date !== today; });
     todays.concat(others).forEach(function (day) {
@@ -300,6 +682,7 @@
     state.stamps[id] = new Date(now()).toISOString();
     save();
     react('firsts', 'cheer');
+    stampCollected();
     renderPassport();
   }
 
@@ -326,12 +709,14 @@
       start = performance.now();
       raf = requestAnimationFrame(frame);
       react('firsts', 'lean');
+      armStampSound();   // inside the touch, so the thud can fire when it lands
     }
 
     function abort() {
       if (holding !== id) return;
       cancelAnimationFrame(raf);
       holding = null;
+      disarmStampSound();
       disc.style.setProperty('--p', '0');
       document.getElementById('chars-firsts').classList.remove('lean');
     }
@@ -570,13 +955,13 @@
     ctx = canvas.getContext('2d');
     var w = canvas.width, h = canvas.height;
     var g = ctx.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, '#F3E1A4');
-    g.addColorStop(0.5, '#C9A24B');
-    g.addColorStop(1, '#E9CE82');
+    g.addColorStop(0, '#EFDCA0');
+    g.addColorStop(0.5, '#C9A227');
+    g.addColorStop(1, '#E2C87F');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.strokeStyle = 'rgba(255, 253, 240, 0.24)';
     ctx.lineWidth = 2 * dpr;
     for (var x = -h; x < w; x += 14 * dpr) {
       ctx.beginPath();
@@ -585,7 +970,7 @@
       ctx.stroke();
     }
 
-    ctx.fillStyle = '#6B1E2E';
+    ctx.fillStyle = '#1C6E5A';
     ctx.font = 'italic ' + (20 * dpr) + 'px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -658,6 +1043,286 @@
     foil.addEventListener('pointercancel', endScratch);
   }
 
+  /* ---------- Bubu and Dudu's giggle ---------- */
+
+  // Only assets/giggle.mp3 sounds like Budu and Dudu, so every tap plays that one
+  // recording. The other giggles found online were other people's voices and did
+  // not match her, so variety comes from playing this same voice a little higher
+  // or lower and faster or slower each time, the way one character's laugh is
+  // never quite the same twice.
+  var GIGGLE_SRC = 'assets/giggle.mp3';
+  var GIGGLE_VOLUME = 0.6;
+  var giggleVoices = [];
+  var giggleStep = 0;
+  var actx = null;   // shared with the hearts shimmer; see audioCtx()
+
+  // The giggle also runs through a gain node: Audio.volume is ignored on an
+  // iPhone, so without this it plays at full strength and drowns the shimmer.
+  function startGiggle(voice) {
+    var ac = audioCtx();
+    if (ac && voice.giggleBuffer) {
+      var node = ac.createBufferSource();
+      node.buffer = voice.giggleBuffer;
+      node.playbackRate.value = 0.95 + Math.random() * 0.13;   // 0.95 to 1.08
+      var gain = ac.createGain();
+      gain.gain.value = GIGGLE_VOLUME;
+      node.connect(gain);
+      gain.connect(ac.destination);
+      node.start(0);
+      return;
+    }
+    // No Web Audio, or a tap before the file finished decoding: play a plain
+    // element instead. Its volume will be ignored on an iPhone, but it keeps
+    // the first tap from being silent.
+    if (!voice.element) {
+      voice.element = new Audio(GIGGLE_SRC);
+      voice.element.preload = 'auto';
+    }
+    try {
+      voice.element.currentTime = 0;
+      var played = voice.element.play();
+      if (played && played.catch) played.catch(function () { /* sound stayed off */ });
+    } catch (e) { /* no audio on this device */ }
+  }
+
+  function primeGiggle() {
+    if (giggleVoices.length) return;
+    for (var i = 0; i < 4; i++) giggleVoices.push({ giggleBuffer: null });
+    var ac = audioCtx();
+    if (!ac) return;
+    fetch(GIGGLE_SRC)
+      .then(function (r) { return r.arrayBuffer(); })
+      .then(function (data) { return ac.decodeAudioData(data); })
+      .then(function (buf) {
+        giggleVoices.forEach(function (v) { v.giggleBuffer = buf; });
+      })
+      .catch(function () { /* falls back to a plain element */ });
+  }
+
+  // iOS only allows sound to start from a touch, so this is called inside the tap.
+  function giggle() {
+    primeGiggle();
+    var voice = giggleVoices[giggleStep % giggleVoices.length];
+    giggleStep++;
+    startGiggle(voice);
+  }
+
+  /* ---------- Stamp sound ---------- */
+
+  // assets/stamp.mp3: the thud of a passport stamp, played when she finishes
+  // holding a stamp to collect it. It goes through a gain node like the others,
+  // because an iPhone ignores Audio.volume.
+  //
+  // The collection happens at the end of a requestAnimationFrame countdown, not
+  // inside the touch itself, and iOS only lets audio start from a touch. So the
+  // press opens the context and the sound is armed then: the buffer is decoded
+  // and the node created during the hold, and the collect only starts it.
+  var STAMP_SRC = 'assets/stamp.mp3';
+  var STAMP_VOLUME = 0.5;
+  var stampBuffer = null;
+  var stampArmed = null;   // a decoded, ready-to-start source created on the press
+
+  function primeStamp() {
+    var ac = audioCtx();
+    if (!ac || stampBuffer) return;
+    fetch(STAMP_SRC)
+      .then(function (r) { return r.arrayBuffer(); })
+      .then(function (data) { return ac.decodeAudioData(data); })
+      .then(function (buf) { stampBuffer = buf; })
+      .catch(function () { /* falls back to a plain element */ });
+  }
+
+  // Called from pointerdown, inside the gesture, so the context is unlocked and
+  // the source is ready before the countdown finishes.
+  function armStampSound() {
+    var ac = audioCtx();
+    if (!ac) return;
+    disarmStampSound();
+    if (!stampBuffer) {
+      primeStamp();
+      return;
+    }
+    stampArmed = ac.createBufferSource();
+    stampArmed.buffer = stampBuffer;
+  }
+
+  // A hold that was let go early must not fire later.
+  function disarmStampSound() {
+    if (!stampArmed) return;
+    try { stampArmed.disconnect(); } catch (e) { /* not connected yet */ }
+    stampArmed = null;
+  }
+
+  function stampCollected() {
+    var ac = audioCtx();
+    if (ac && stampArmed) {
+      var gain = ac.createGain();
+      gain.gain.value = STAMP_VOLUME;
+      stampArmed.connect(gain);
+      gain.connect(ac.destination);
+      try { stampArmed.start(0); } catch (e) { /* already started */ }
+      stampArmed = null;
+      return;
+    }
+    disarmStampSound();
+    // No Web Audio, or a hold finished before the file decoded: play a plain
+    // element. It will be at full volume on an iPhone, but it is not silent.
+    try {
+      var el = new Audio(STAMP_SRC);
+      el.preload = 'auto';
+      var played = el.play();
+      if (played && played.catch) played.catch(function () { /* sound stayed off */ });
+    } catch (e) { /* no audio on this device */ }
+  }
+
+  /* ---------- Hearts sound ---------- */
+
+  // A long shimmering object, assets/shimmering-object.mp3 (43 seconds, so it
+  // loops without a seam). One sound under the whole gesture rather than one per
+  // heart, and it follows the speed of her finger: quick swipes make it brighter
+  // and faster, slow ones let it settle back, like a chime being swept past.
+  //
+  // The level goes through a Web Audio gain node, NOT Audio.volume. On an iPhone
+  // Safari ignores the volume of an audio element and always plays it at full,
+  // which is why turning it down did nothing. A gain node is the only way to
+  // actually make it quiet.
+  var HEART_VOLUME = 0.06;      // resting level, soft but present
+  var HEART_VOLUME_FAST = 0.12; // brighter on a quick sweep
+  var HEART_RATE_SLOW = 0.9;
+  var HEART_RATE_FAST = 1.25;
+  var HEART_FADE_MS = 2600;     // long, slow decay once she stops
+  var heartBuffer = null;
+  var heartNode = null;
+  var heartGain = null;
+  var heartFade = null;
+  var heartSpeed = 0;           // smoothed finger speed, px per ms
+  var lastMoveAt = 0;
+  var lastMovePt = null;
+
+  // The one shared audio context. iOS only lets it start from a touch.
+  function audioCtx() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!actx) {
+      try { actx = new AC(); } catch (e) { return null; }
+    }
+    if (actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+
+  // Fetch and decode the shimmer once, so later touches start it instantly.
+  function primeHearts() {
+    var ac = audioCtx();
+    if (!ac || heartBuffer) return;
+    fetch('assets/shimmering-object.mp3')
+      .then(function (r) { return r.arrayBuffer(); })
+      .then(function (data) { return ac.decodeAudioData(data); })
+      .then(function (buf) { heartBuffer = buf; })
+      .catch(function () { /* decoded on the first touch instead */ });
+  }
+
+  function startHeartShimmer(ac) {
+    if (heartNode) { try { heartNode.stop(); } catch (e) { /* already stopped */ } }
+    heartNode = ac.createBufferSource();
+    heartNode.buffer = heartBuffer;
+    // Loop it, so however long she keeps swiping the shimmer never runs out
+    // part-way through the gesture.
+    heartNode.loop = true;
+    heartNode.playbackRate.value = HEART_RATE_SLOW;
+    heartGain = ac.createGain();
+    heartGain.gain.value = 0;
+    heartNode.connect(heartGain);
+    heartGain.connect(ac.destination);
+    heartNode.start(0);
+    // Ease in rather than snapping on at the touch.
+    heartGain.gain.setTargetAtTime(HEART_VOLUME, ac.currentTime, 0.12);
+  }
+
+  // Swipe speed, in pixels per millisecond, smoothed so the sound glides
+  // instead of twitching with every pointer event.
+  function noteSwipeSpeed(e) {
+    var t = performance.now();
+    if (!lastMovePt) { lastMovePt = { x: e.clientX, y: e.clientY, t: t }; return; }
+    var dt = Math.max(1, t - lastMoveAt);
+    var dx = e.clientX - lastMovePt.x;
+    var dy = e.clientY - lastMovePt.y;
+    var v = Math.sqrt(dx * dx + dy * dy) / dt;
+    heartSpeed = heartSpeed * 0.75 + v * 0.25;   // smoothed
+    lastMoveAt = t;
+    lastMovePt = { x: e.clientX, y: e.clientY, t: t };
+  }
+
+  // Map the smoothed speed onto rate and level: still at a standstill, lively
+  // on a fast sweep. 0 px/ms is slow, 1.5 px/ms and up is as fast as it goes.
+  function applySwipeSpeed(ac) {
+    if (!heartNode || !heartGain) return;
+    var k = Math.min(1, heartSpeed / 1.5);
+    var now = ac.currentTime;
+    heartNode.playbackRate.setTargetAtTime(
+      HEART_RATE_SLOW + (HEART_RATE_FAST - HEART_RATE_SLOW) * k, now, 0.15);
+    heartGain.gain.setTargetAtTime(
+      HEART_VOLUME + (HEART_VOLUME_FAST - HEART_VOLUME) * k, now, 0.2);
+  }
+
+  // On the touch: start the shimmer, or bring it back up if it is still ringing.
+  function heartsSoundOn() {
+    var ac = audioCtx();
+    if (!ac) return;
+    clearTimeout(heartFade);
+    heartFade = null;
+    if (heartNode && heartGain) {
+      heartGain.gain.cancelScheduledValues(ac.currentTime);
+      heartGain.gain.setTargetAtTime(HEART_VOLUME, ac.currentTime, 0.12);
+      return;
+    }
+    if (heartBuffer) {
+      startHeartShimmer(ac);
+      return;
+    }
+    // A touch before the file was decoded: decode now, then play.
+    fetch('assets/shimmering-object.mp3')
+      .then(function (r) { return r.arrayBuffer(); })
+      .then(function (data) { return ac.decodeAudioData(data); })
+      .then(function (buf) {
+        heartBuffer = buf;
+        startHeartShimmer(ac);
+      })
+      .catch(function () { /* sound stayed off */ });
+  }
+
+  // Called on every move along the swipe, after the speed is measured.
+  function heartsSoundSwipe(e) {
+    noteSwipeSpeed(e);
+    applySwipeSpeed(actx);
+  }
+
+  // On release: let the shimmer sink away slowly, slowing as it goes, rather
+  // than stopping. This is the long tail she hears after lifting her finger.
+  function heartsSoundOff() {
+    var ac = actx;
+    if (!ac || !heartGain || heartFade) return;
+    var now = ac.currentTime;
+    var secs = HEART_FADE_MS / 1000;
+    heartGain.gain.cancelScheduledValues(now);
+    heartGain.gain.setValueAtTime(Math.max(0.0001, heartGain.gain.value), now);
+    // Two-stage decay: a gentle fall, then a long whisper to nothing.
+    heartGain.gain.exponentialRampToValueAtTime(0.004, now + secs * 0.45);
+    heartGain.gain.exponentialRampToValueAtTime(0.0001, now + secs);
+    if (heartNode) {
+      heartNode.playbackRate.cancelScheduledValues(now);
+      heartNode.playbackRate.setValueAtTime(heartNode.playbackRate.value, now);
+      heartNode.playbackRate.linearRampToValueAtTime(HEART_RATE_SLOW, now + secs);
+    }
+    heartFade = setTimeout(function () {
+      heartFade = null;
+      if (heartNode) { try { heartNode.stop(); } catch (e) { /* already stopped */ } }
+      heartNode = null;
+      heartGain = null;
+      heartSpeed = 0;
+      lastMovePt = null;
+    }, HEART_FADE_MS + 100);
+  }
+
   /* ---------- Bubu and Dudu ---------- */
 
   function renderGuides() {
@@ -686,8 +1351,10 @@
     setTimeout(function () { box.classList.remove(name); }, 1400);
   }
 
-  // Hearts come in gold, burgundy and rose, each with its own drift and spin.
-  var HEART_COLORS = ['var(--gold)', 'var(--burgundy)', '#D98A9A'];
+  // Gold, baby pink and rose, each with its own drift and spin. Pink rather
+  // than green: hearts are never green in nature, and on the felt pink is the
+  // one colour that lifts off it.
+  var HEART_COLORS = ['var(--gold)', '#F5B7C6', '#E88AA3'];
   var lastHeart = 0;
 
   // Hearts are placed inside the pair's own box, so x and y are relative to it.
@@ -827,17 +1494,11 @@
     bindScratch();
 
     $('#app-title').textContent = C.wifeName + ' & ' + C.senderName;
-    $('#hotel-name').textContent = C.destination.hotel;
-    $('#hotel-address').textContent = C.destination.address;
-    $('#baggage').textContent = C.baggageNote;
-    $('#baggage-info').addEventListener('click', function () {
-      var note = $('#baggage-note');
-      note.hidden = !note.hidden;
-      this.setAttribute('aria-expanded', note.hidden ? 'false' : 'true');
-    });
-    renderTickets();
-    $('#map-btn').href = 'https://maps.apple.com/?ll=' + C.destination.lat + ',' + C.destination.lng +
-      '&q=' + encodeURIComponent(C.destination.hotel);
+    $('#stay-row-title').textContent = C.destination.hotel;
+    $('#tickets-row-val').textContent = ticketCount() > 1 ? ticketCount() + ' \u203A' : '\u203A';
+    $('#now-stay-row').addEventListener('click', openStay);
+    $('#now-tickets-row').addEventListener('click', openTickets);
+    bindSheet();
 
     document.querySelectorAll('.tabs button').forEach(function (b) {
       b.addEventListener('click', function () { showTab(b.dataset.tab); });
@@ -851,20 +1512,32 @@
         if (!e.target.classList.contains('guide')) return;
         pressing = true;
         lastHeart = 0;
+        heartSpeed = 0;
+        lastMovePt = null;
+        lastMoveAt = performance.now();
         heartsAt(box, e);
+        heartsSoundOn();
+        giggle();
       });
       box.addEventListener('pointermove', function (e) {
-        if (pressing && e.target.classList.contains('guide')) heartTrail(box, e);
+        if (!pressing || !e.target.classList.contains('guide')) return;
+        heartTrail(box, e);
+        // Follow the speed of her finger, and keep the shimmer alive for as long
+        // as the touch lasts.
+        heartsSoundSwipe(e);
       });
-      box.addEventListener('pointerup', function () { pressing = false; });
-      box.addEventListener('pointercancel', function () { pressing = false; });
-      box.addEventListener('pointerleave', function () { pressing = false; });
+      box.addEventListener('pointerup', function () { pressing = false; heartsSoundOff(); });
+      box.addEventListener('pointercancel', function () { pressing = false; heartsSoundOff(); });
+      box.addEventListener('pointerleave', function () { pressing = false; heartsSoundOff(); });
     });
     document.addEventListener('visibilitychange', function () {
       document.documentElement.classList.toggle('paused', document.hidden);
     });
 
     setupPreview();
+    primeGiggle();
+    primeHearts();
+    primeStamp();
     renderGuides();
     renderDie();
     route();

@@ -1,6 +1,6 @@
 // Offline cache for the honeymoon app.
 // Bump CACHE whenever any app file changes, so installed copies pick up the update.
-var CACHE = 'honeymoon-v29';
+var CACHE = 'honeymoon-v49';
 var FILES = [
   './',
   './index.html',
@@ -9,7 +9,10 @@ var FILES = [
   './app.js',
   './manifest.webmanifest',
   './icon.svg',
-  './assets/bubu-dudu.png'
+  './assets/bubu-dudu.png',
+  './assets/giggle.mp3',
+  './assets/shimmering-object.mp3',
+  './assets/stamp.mp3'
 ];
 
 self.addEventListener('install', function (event) {
