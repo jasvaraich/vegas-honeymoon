@@ -61,7 +61,7 @@
   }
 
   function defaults() {
-    return { envelopeOpened: false, scratched: false, stamps: {}, letterShown: false, simNow: null };
+    return { envelopeOpened: false, scratched: false, stamps: {}, simNow: null };
   }
 
   function load() {
@@ -103,14 +103,6 @@
 
   function fmtStamp(iso) {
     return stampFmt.format(new Date(Date.parse(iso)));
-  }
-
-  function fmtLeft(ms) {
-    var s = Math.max(0, Math.floor(ms / 1000));
-    var d = Math.floor(s / 86400);
-    var h = Math.floor((s % 86400) / 3600);
-    var m = Math.floor((s % 3600) / 60);
-    return d + 'd ' + pad(h) + 'h ' + pad(m) + 'm ' + pad(s % 60) + 's';
   }
 
   function allRows() {
@@ -843,35 +835,6 @@
     $('#prompt').textContent = promptFor(vegasDay(now()));
   }
 
-  /* ---------- Letter ---------- */
-
-  function renderLetter() {
-    var t = now();
-    var unlock = Date.parse(C.letter.unlockAt);
-    var box = $('#letter-box');
-    box.textContent = '';
-
-    if (t < unlock) {
-      box.className = 'letter locked';
-      box.appendChild(art('wax-seal', 'art'));
-      box.appendChild(el('p', '', 'This letter opens at midnight, Las Vegas time, on ' + fmtLong(vegasDay(unlock)) + '.'));
-      box.appendChild(el('p', 'countdown', fmtLeft(unlock - t)));
-      return;
-    }
-
-    box.className = 'letter';
-    if (!state.letterShown) {
-      state.letterShown = true;
-      save();
-      react('letter', 'sway');
-    }
-    box.appendChild(el('h3', '', C.letter.title));
-    var paras = (C.letter.paragraphs || []).filter(function (p) { return !isPlaceholder(p); });
-    if (!paras.length) paras = ['One more surprise is on its way.'];
-    paras.forEach(function (p) { box.appendChild(el('p', '', p)); });
-    box.appendChild(el('p', 'signature', C.letter.signature));
-  }
-
   /* ---------- Tabs and live refresh ---------- */
 
   var RENDER = {
@@ -879,8 +842,7 @@
     plans: renderItinerary,
     firsts: renderPassport,
     dice: function () {},
-    memories: renderMemories,
-    letter: renderLetter
+    memories: renderMemories
   };
 
   function showTab(name) {
@@ -907,10 +869,6 @@
     }
     if (activeTab === 'firsts') {
       if (!holding) renderPassport();
-      return;
-    }
-    if (activeTab === 'letter') {
-      renderLetter();
       return;
     }
     // Days and prompts only change at midnight, so do not rebuild a list on every second.
