@@ -38,10 +38,10 @@ window.CONTENT = {
     lng: -115.1722
   },
 
-  // Shown on Right Now, under the flights
+  // Shown in the Tickets sheet, under Good to know
   baggageNote: "One 23 kg checked bag. No free carry-on.",
 
-  // Tickets card on Right Now. Each row opens in a new tab.
+  // Documents for the Tickets sheet. Each row opens in a new tab and shows its detail.
   // Leave a url empty to hide that row; add the PDF or Apple Wallet pass when you have it.
   tickets: [
     {
@@ -83,8 +83,14 @@ window.CONTENT = {
   //     at:     the exact moment with its UTC offset, e.g. "2026-12-27T14:10:00-06:00".
   //             Only rows with "at" feed "Next plan" and its countdown; any row may have one.
   //     ticket: optional, e.g. { label: "Trip.com tickets", url: "https://..." }.
-  //             It shows as a link under the row while it is her next plan.
+  //             Ticketed rows appear in the Tickets sheet under Flights, and the
+  //             link also shows in the plan sheet when the row is opened.
   //             An empty url shows no link.
+  //     flight: optional, the clean card for a ticketed flight in the Tickets sheet.
+  //             Keep airline, number, from and to in step with the title and when.
+  //             Times come from at and untilAt; note is for a terminal detail.
+  //     ticketNote: optional, true to also show this row under Good to know
+  //             in the Tickets sheet (airport arrival, check-in opening).
   //     untilAt: optional, when the row ends, e.g. "2026-12-27T15:15:00-06:00".
   //             "Now" keeps showing the row as happening until then. Without it,
   //             a row lasts until the next row starts, and the last row of all
@@ -106,6 +112,7 @@ window.CONTENT = {
           title: "Arrive at YYC",
           detail: "3 hours before WS 178",
           weatherPlace: "yyc",
+          ticketNote: true,
           untilAt: "2026-12-27T14:10:00-06:00"
         },
         {
@@ -113,6 +120,7 @@ window.CONTENT = {
           when: "14:10 Calgary",
           title: "WestJet WS 178: Calgary to Edmonton",
           detail: "Arrives Edmonton 15:15",
+          flight: { airline: "WestJet", number: "WS 178", from: "Calgary", to: "Edmonton" },
           weatherPlace: "yyc",
           arrivalWeatherPlace: "yeg",
           ticket: { label: "Trip.com tickets", url: "" },
@@ -131,6 +139,7 @@ window.CONTENT = {
           when: "17:00 Edmonton",
           title: "WestJet WS 1472: Edmonton to Las Vegas",
           detail: "Arrives Las Vegas 18:15, Terminal 3",
+          flight: { airline: "WestJet", number: "WS 1472", from: "Edmonton", to: "Las Vegas", note: "Arrives at Terminal 3" },
           weatherPlace: "yeg",
           arrivalWeatherPlace: "las",
           ticket: { label: "Trip.com tickets", url: "" },
@@ -206,7 +215,8 @@ window.CONTENT = {
           at: "2026-12-29T16:45:00-08:00",
           when: "16:45 Las Vegas",
           title: "WestJet check-in opens",
-          detail: "For WS 1091 home, departing Dec 30"
+          detail: "For WS 1091 home, departing Dec 30",
+          ticketNote: true
         },
         { title: "[PLACEHOLDER: Dec 29 itinerary row]" }
       ]
@@ -235,6 +245,7 @@ window.CONTENT = {
           when: "16:45 Las Vegas",
           title: "WestJet WS 1091: Las Vegas to Calgary",
           detail: "From Terminal 3 · arrives Calgary 21:45",
+          flight: { airline: "WestJet", number: "WS 1091", from: "Las Vegas", to: "Calgary", note: "Departs from Terminal 3" },
           weatherPlace: "las",
           arrivalWeatherPlace: "yyc",
           ticket: { label: "Trip.com tickets", url: "" },

@@ -21,6 +21,7 @@
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
   });
   var longFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' });
+  var shortFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
   var stampFmt = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
   });
@@ -102,6 +103,11 @@
     return longFmt.format(new Date(date + 'T12:00:00Z'));
   }
 
+  // Noon UTC keeps a bare date on its own calendar day, the way fmtLong does.
+  function fmtShort(date) {
+    return shortFmt.format(new Date(date + 'T12:00:00Z'));
+  }
+
   function fmtStamp(iso) {
     return stampFmt.format(new Date(Date.parse(iso)));
   }
@@ -110,7 +116,7 @@
     var out = [];
     C.days.forEach(function (day) {
       day.rows.forEach(function (r) {
-        if (r.at) out.push({ at: r.at, when: r.when, title: r.title, detail: r.detail, ticket: r.ticket, untilAt: r.untilAt, weatherPlace: r.weatherPlace, arrivalWeatherPlace: r.arrivalWeatherPlace, mapUrl: r.mapUrl, day: day });
+        if (r.at) out.push({ at: r.at, when: r.when, title: r.title, detail: r.detail, ticket: r.ticket, flight: r.flight, ticketNote: r.ticketNote, untilAt: r.untilAt, weatherPlace: r.weatherPlace, arrivalWeatherPlace: r.arrivalWeatherPlace, mapUrl: r.mapUrl, day: day });
       });
     });
     return out.sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); });
@@ -177,6 +183,13 @@
     var d = new Date(iso);
     var h = d.getUTCHours(), m = d.getUTCMinutes();
     return pad(h) + ':' + pad(m);
+  }
+
+  // The wall-clock time already written in an ISO string, without converting
+  // it to the phone's zone. A flight's at and untilAt carry the airport's hour.
+  function isoClock(iso) {
+    var m = /T(\d{2}:\d{2})/.exec(iso || '');
+    return m ? m[1] : '';
   }
 
   function whenLine(row) {
@@ -351,8 +364,6 @@
     detail.hidden = !detail.textContent;
 
     actions.textContent = '';
-    var baggage = $('#sheet-baggage');
-    if (baggage) baggage.remove();
     var weather = $('#sheet-weather');
     weather.textContent = '';
     if (kind !== 'sealed') {
@@ -414,40 +425,132 @@
     $('#sheet-close').focus();
   }
 
+  // Ticketed plans and the airport notes that belong with them. Both come
+  // straight from the itinerary, so Tickets never disagrees with Plans.
+  function ticketedRows() {
+    return allRows().filter(function (r) { return r.ticket && !isPlaceholder(r.title); });
+  }
+
+  function ticketNoteRows() {
+    return allRows().filter(function (r) { return r.ticketNote && !isPlaceholder(r.title); });
+  }
+
+  // One line with a visual arrow and a spoken "to" for screen readers.
+  function arrowLine(cls, from, to) {
+    var line = el('p', cls);
+    line.appendChild(el('span', '', from));
+    line.appendChild(el('span', 'ticket-flight-word', ' to '));
+    var arrow = el('span', 'ticket-flight-arrow', '\u2192');
+    arrow.setAttribute('aria-hidden', 'true');
+    line.appendChild(arrow);
+    line.appendChild(el('span', '', to));
+    return line;
+  }
+
+  function ticketFlightCard(row) {
+    var item = el('li', 'ticket-flight');
+    var meta = el('div', 'ticket-flight-meta');
+    var f = row.flight;
+    if (f) {
+      meta.appendChild(el('span', 'ticket-flight-date',
+        fmtShort(row.day.date) + (f.airline ? ' \u00B7 ' + f.airline : '')));
+      if (f.number) meta.appendChild(el('span', 'ticket-flight-code', f.number));
+      item.appendChild(meta);
+      item.appendChild(arrowLine('ticket-flight-route', f.from, f.to));
+      var depart = isoClock(row.at);
+      var arrive = isoClock(row.untilAt);
+      if (depart && arrive) item.appendChild(arrowLine('ticket-flight-times', depart, arrive));
+      if (f.note) item.appendChild(el('p', 'ticket-flight-note', f.note));
+    } else {
+      meta.appendChild(el('span', 'ticket-flight-date', fmtShort(row.day.date)));
+      meta.appendChild(el('span', 'ticket-flight-when', row.when || clockOf(row.at)));
+      item.appendChild(meta);
+      item.appendChild(el('p', 'ticket-flight-title', row.title));
+      if (row.detail) item.appendChild(el('p', 'ticket-flight-detail', row.detail));
+    }
+    if (row.ticket.url) item.appendChild(sheetAction(row.ticket.label || 'Tickets', row.ticket.url));
+    return item;
+  }
+
+  function ticketFact(label, title, text) {
+    var fact = el('div', 'ticket-fact');
+    fact.appendChild(el('p', 'ticket-fact-label', label));
+    if (title) fact.appendChild(el('p', 'ticket-fact-title', title));
+    if (text) fact.appendChild(el('p', 'ticket-fact-text', text));
+    return fact;
+  }
+
+  function ticketSection(label) {
+    var section = el('section', 'ticket-section');
+    section.appendChild(el('p', 'eyebrow', label));
+    return section;
+  }
+
+  function ticketDocLink(t) {
+    var link = el('a', 'sheet-action ticket-doc');
+    link.href = t.url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    var body = el('span', 'ticket-doc-body');
+    body.appendChild(el('span', 'ticket-doc-label', t.label));
+    if (t.detail) body.appendChild(el('span', 'ticket-doc-detail', t.detail));
+    link.appendChild(body);
+    link.appendChild(el('span', 'sheet-action-arrow', '\u203A'));
+    return link;
+  }
+
   function openTickets() {
     var wrap = $('#sheet-wrap');
     var actions = $('#sheet-actions');
+    var flights = ticketedRows();
+    var notes = ticketNoteRows();
+    var links = (C.tickets || []).filter(function (t) { return t && t.url; });
+
     $('#sheet-eyebrow').textContent = 'Tickets';
-    $('#sheet-when').textContent = '';
+    $('#sheet-title').textContent = flights.length && links.length ? 'Flights & passes'
+      : flights.length ? 'Flights'
+      : links.length ? 'Documents' : 'No tickets yet';
+    $('#sheet-when').textContent = C.destination.dates || '';
     $('#sheet-detail').textContent = '';
     $('#sheet-detail').hidden = true;
     $('#sheet-weather').textContent = '';
-    var baggage = $('#sheet-baggage');
-    if (baggage) baggage.remove();
-
-    var links = (C.tickets || []).filter(function (t) { return t && t.url; });
-    $('#sheet-title').textContent = links.length
-      ? links.length + (links.length === 1 ? ' document' : ' documents')
-      : 'No documents yet';
     actions.textContent = '';
-    links.forEach(function (t) {
-      actions.appendChild(sheetAction(t.label, t.url, t.detail));
-    });
-    if (C.baggageNote) {
-      var note = el('div', 'sheet-note');
-      note.id = 'sheet-baggage';
-      note.appendChild(el('p', 'eyebrow', 'Baggage'));
-      note.appendChild(el('p', '', C.baggageNote));
-      wrap.querySelector('.sheet').insertBefore(note, $('#sheet-close'));
+
+    if (flights.length) {
+      var flightSection = ticketSection('Flights');
+      var flightList = el('ol', 'ticket-flights');
+      flights.forEach(function (row) { flightList.appendChild(ticketFlightCard(row)); });
+      flightSection.appendChild(flightList);
+      actions.appendChild(flightSection);
     }
+
+    var facts = [];
+    if (C.baggageNote) facts.push(ticketFact('Baggage', '', C.baggageNote));
+    notes.forEach(function (row) {
+      facts.push(ticketFact(fmtShort(row.day.date) + ' \u00B7 ' + (row.when || clockOf(row.at)), row.title, row.detail || ''));
+    });
+    if (facts.length) {
+      var factSection = ticketSection('Good to know');
+      var factList = el('div', 'ticket-facts');
+      facts.forEach(function (fact) { factList.appendChild(fact); });
+      factSection.appendChild(factList);
+      actions.appendChild(factSection);
+    }
+
+    if (links.length) {
+      var docsSection = ticketSection('Documents');
+      links.forEach(function (t) { docsSection.appendChild(ticketDocLink(t)); });
+      actions.appendChild(docsSection);
+    }
+
     actions.hidden = !actions.children.length;
     wrap.hidden = false;
     document.body.classList.add('sheet-open');
     $('#sheet-close').focus();
   }
 
-  // The rows of links to the airline, the PDF and the Apple Wallet passes. They
-  // are drawn into the sheet: the Now tab only says that the documents exist.
+  // The Tickets sheet is built from the itinerary: flights first, then what
+  // matters before the airport, then the airline links and passes.
 
   /* ---------- Activity weather ---------- */
 
@@ -1454,7 +1557,13 @@
 
     $('#app-title').textContent = C.wifeName + ' & ' + C.senderName;
     $('#stay-row-title').textContent = C.destination.hotel;
-    $('#tickets-row-val').textContent = ticketCount() > 1 ? ticketCount() + ' \u203A' : '\u203A';
+    var flightTotal = ticketedRows().length;
+    var docTotal = ticketCount();
+    var ticketSummary = [];
+    if (flightTotal) ticketSummary.push(flightTotal + (flightTotal === 1 ? ' flight' : ' flights'));
+    if (docTotal) ticketSummary.push(docTotal + (docTotal === 1 ? ' link' : ' links'));
+    $('#tickets-row-title').textContent = ticketSummary.length ? ticketSummary.join(' \u00B7 ') : 'Flights and passes';
+    $('#tickets-row-val').textContent = '\u203A';
     $('#now-stay-row').addEventListener('click', openStay);
     $('#now-tickets-row').addEventListener('click', openTickets);
     bindSheet();
