@@ -94,6 +94,7 @@
   }
 
   function dayOpen(date, ms) {
+    if ((C.openDays || []).indexOf(date) !== -1) return true;
     return vegasDay(ms) >= date;
   }
 
@@ -530,8 +531,8 @@
     if (!place) return Promise.resolve(null);
 
     // Untimed plans use a local part-of-day range instead of a guessed start time.
-    var period = (when || '').split(' ')[0].toLowerCase();
-    var windowHours = { morning: [6, 12], afternoon: [12, 18], evening: [18, 24] }[period] || [0, 24];
+    var period = (when || '').toLowerCase().match(/^(late evening|morning|afternoon|evening)\b/);
+    var windowHours = period ? { morning: [6, 12], afternoon: [12, 18], evening: [18, 24], 'late evening': [21, 24] }[period[1]] : [0, 24];
     var localMidnight = Date.parse(day.date + 'T00:00:00' + place.offset);
     var startMs = at ? Date.parse(at) : localMidnight + windowHours[0] * 3600000;
     var hours = at ? 1 : windowHours[1] - windowHours[0];

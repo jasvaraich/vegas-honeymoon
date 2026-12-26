@@ -19,6 +19,9 @@ window.CONTENT = {
   // Las Vegas (Pacific) offset in December
   vegasOffset: "-08:00",
 
+  // Days the schedule is already shown for, ahead of their midnight unlock.
+  openDays: ["2026-12-27", "2026-12-28"],
+
   opening:
     "You always wanted to see America. I wanted to be next to you when you did.",
 
@@ -177,6 +180,21 @@ window.CONTENT = {
           detail: "The holiday display · free",
           mapUrl: "https://www.google.com/maps/search/?api=1&query=Bellagio+Conservatory+3600+Las+Vegas+Blvd+S",
           untilAt: "2026-12-28T11:30:00-08:00"
+        },
+        {
+          when: "Afternoon",
+          title: "Indoor walk through The Venetian and The Palazzo",
+          detail: "Rideshare there and back",
+          mapUrl: "https://www.google.com/maps/dir/?api=1&origin=The+Venetian+Resort+Las+Vegas&destination=The+Palazzo+Las+Vegas&travelmode=walking"
+        },
+        {
+          when: "Evening",
+          title: "Dinner"
+        },
+        {
+          when: "Late evening",
+          title: "Watch the Bellagio fountains",
+          mapUrl: "https://www.google.com/maps/search/?api=1&query=Fountains+of+Bellagio+3600+Las+Vegas+Blvd+S"
         }
       ]
     },
