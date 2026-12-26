@@ -1,6 +1,6 @@
 // Offline cache for the honeymoon app.
 // Bump CACHE whenever any app file changes, so installed copies pick up the update.
-var CACHE = 'honeymoon-v54';
+var CACHE = 'honeymoon-v55';
 var FILES = [
   './',
   './index.html',

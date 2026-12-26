@@ -635,6 +635,7 @@ body.sheet-open { overflow: hidden; }
   width: 100%;
   max-height: 88vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   padding: 10px 20px calc(20px + var(--safe-bottom));

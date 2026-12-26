@@ -332,6 +332,9 @@
   /* ---------- The sheet: one plan, everything about it ---------- */
 
   var sheetRow = null;
+  var sheetDrag = null;
+  var SHEET_DRAG_START_PX = 6;
+  var SHEET_CLOSE_PX = 72;
 
   function sheetAction(label, href, aria) {
     var link = el('a', 'sheet-action', label);
@@ -344,7 +347,6 @@
   }
 
   function openSheet(row, kind) {
-    var wrap = $('#sheet-wrap');
     var actions = $('#sheet-actions');
     sheetRow = row;
     $('#sheet-eyebrow').textContent =
@@ -377,15 +379,84 @@
     }
     actions.hidden = !actions.children.length;
 
-    wrap.hidden = false;
+    showSheet();
+  }
+
+  function resetSheet() {
+    var sheet = $('#sheet');
+    sheet.style.transform = '';
+    sheet.style.transition = '';
+    sheet.style.animation = '';
+    sheet.scrollTop = 0;
+  }
+
+  // Every sheet opens at the very top, even after one was left partway down.
+  // preventScroll stops focusing Close from pulling the sheet to the bottom.
+  function showSheet() {
+    var sheet = $('#sheet');
+    resetSheet();
+    $('#sheet-wrap').hidden = false;
     document.body.classList.add('sheet-open');
-    $('#sheet-close').focus();
+    $('#sheet-close').focus({ preventScroll: true });
+    sheet.scrollTop = 0;
   }
 
   function closeSheet() {
     $('#sheet-wrap').hidden = true;
     document.body.classList.remove('sheet-open');
+    sheetDrag = null;
+    resetSheet();
     sheetRow = null;
+  }
+
+  // Swipe down from the top of the sheet to close it. Once the content is
+  // scrolled away from its top, an upward or downward swipe is just scrolling.
+  function sheetTouchStart(e) {
+    if (e.touches.length !== 1) return;
+    if ($('#sheet').scrollTop > 0) return;
+    sheetDrag = { y: e.touches[0].clientY, t: Date.now(), dy: 0, moved: false };
+  }
+
+  function sheetTouchMove(e) {
+    if (!sheetDrag || e.touches.length !== 1) return;
+    var sheet = $('#sheet');
+    var dy = e.touches[0].clientY - sheetDrag.y;
+    if (!sheetDrag.moved) {
+      // A small wobble is still a tap, so links and buttons keep their clicks.
+      if (dy > -SHEET_DRAG_START_PX && dy < SHEET_DRAG_START_PX) return;
+      // An upward swipe belongs to the content, not the sheet.
+      if (dy <= 0) {
+        sheetDrag = null;
+        return;
+      }
+    }
+    if (dy < 0) dy = 0;
+    if (e.cancelable) e.preventDefault();
+    sheetDrag.moved = true;
+    sheetDrag.dy = dy;
+    sheet.style.animation = 'none';
+    sheet.style.transition = 'none';
+    sheet.style.transform = 'translateY(' + dy + 'px)';
+  }
+
+  function sheetTouchEnd(closeIfFar) {
+    if (!sheetDrag) return;
+    var drag = sheetDrag;
+    sheetDrag = null;
+    var flicked = Date.now() - drag.t < 260 && drag.dy > 36;
+    if (closeIfFar && drag.moved && (drag.dy >= SHEET_CLOSE_PX || flicked)) {
+      closeSheet();
+      return;
+    }
+    if (!drag.moved) return;
+    var sheet = $('#sheet');
+    sheet.style.transition = 'transform .22s ease';
+    sheet.style.transform = '';
+    setTimeout(function () {
+      if (sheetDrag) return;
+      sheet.style.transition = '';
+      sheet.style.transform = '';
+    }, 240);
   }
 
   // How many of the ticket rows actually have somewhere to go.
@@ -399,12 +470,16 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !$('#sheet-wrap').hidden) closeSheet();
     });
+    var sheet = $('#sheet');
+    sheet.addEventListener('touchstart', sheetTouchStart, { passive: true });
+    sheet.addEventListener('touchmove', sheetTouchMove, { passive: false });
+    sheet.addEventListener('touchend', function () { sheetTouchEnd(true); });
+    sheet.addEventListener('touchcancel', function () { sheetTouchEnd(false); });
   }
 
   /* ---------- Stay and tickets, opened from their rows ---------- */
 
   function openStay() {
-    var wrap = $('#sheet-wrap');
     $('#sheet-eyebrow').textContent = 'Stay';
     $('#sheet-title').textContent = C.destination.hotel;
     $('#sheet-when').textContent = C.destination.address;
@@ -420,9 +495,7 @@
       actions.appendChild(sheetAction('Hotel details', C.destination.hotelUrl));
     }
     actions.hidden = false;
-    wrap.hidden = false;
-    document.body.classList.add('sheet-open');
-    $('#sheet-close').focus();
+    showSheet();
   }
 
   // Ticketed plans and the airport notes that belong with them. Both come
@@ -500,7 +573,6 @@
   }
 
   function openTickets() {
-    var wrap = $('#sheet-wrap');
     var actions = $('#sheet-actions');
     var flights = ticketedRows();
     var notes = ticketNoteRows();
@@ -544,9 +616,7 @@
     }
 
     actions.hidden = !actions.children.length;
-    wrap.hidden = false;
-    document.body.classList.add('sheet-open');
-    $('#sheet-close').focus();
+    showSheet();
   }
 
   // The Tickets sheet is built from the itinerary: flights first, then what
