@@ -1,4 +1,4 @@
-/* Our American honeymoon: envelope, scratch card and the app screens.
+/* Our American trip: envelope, scratch card and the app screens.
  * All content comes from content.js. All dates are judged in Las Vegas time. */
 (function () {
   'use strict';
@@ -6,13 +6,19 @@
   var C = window.CONTENT;
   // Preview mode: ?preview=1, #preview, or four quick taps on the header line.
   // The tap trigger survives hosts that drop the query and the hash.
-  var PREVIEW_FLAG = 'honeymoon.previewOn';
+  var PREVIEW_FLAG = 'america.previewOn';
+  var OLD_PREVIEW_FLAG = 'honeymoon.previewOn';
   function flagOn() {
-    try { return localStorage.getItem(PREVIEW_FLAG) === '1'; } catch (e) { return false; }
+    try {
+      return localStorage.getItem(PREVIEW_FLAG) === '1' ||
+        localStorage.getItem(OLD_PREVIEW_FLAG) === '1';
+    } catch (e) { return false; }
   }
   var PREVIEW = new URLSearchParams(window.location.search).get('preview') === '1' ||
     window.location.hash === '#preview' || flagOn();
-  var STORE_KEY = PREVIEW ? 'honeymoon.preview.v1' : 'honeymoon.v1';
+  var STORE_KEY = PREVIEW ? 'america.preview.v1' : 'america.v1';
+  // Old key from before the rename, read so her saved progress carries over.
+  var OLD_STORE_KEY = PREVIEW ? 'honeymoon.preview.v1' : 'honeymoon.v1';
   var HOLD_MS = 1200;
   var SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -67,14 +73,18 @@
 
   function load() {
     try {
-      return Object.assign(defaults(), JSON.parse(localStorage.getItem(STORE_KEY)) || {});
+      var raw = localStorage.getItem(STORE_KEY) || localStorage.getItem(OLD_STORE_KEY);
+      return Object.assign(defaults(), JSON.parse(raw) || {});
     } catch (e) {
       return defaults();
     }
   }
 
   function save() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage blocked */ }
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      localStorage.removeItem(OLD_STORE_KEY);
+    } catch (e) { /* storage blocked */ }
   }
 
   /* ---------- time (Las Vegas) ---------- */
@@ -336,11 +346,19 @@
   var SHEET_DRAG_START_PX = 6;
   var SHEET_CLOSE_PX = 72;
 
+  // Only web links open in a new tab; app links such as Apple Wallet
+  // (shoebox://) hand off from this one.
+  function isWebLink(href) {
+    return /^https?:\/\//i.test(href || '');
+  }
+
   function sheetAction(label, href, aria) {
     var link = el('a', 'sheet-action', label);
     link.href = href;
-    link.target = '_blank';
-    link.rel = 'noopener';
+    if (isWebLink(href)) {
+      link.target = '_blank';
+      link.rel = 'noopener';
+    }
     if (aria) link.setAttribute('aria-label', aria);
     link.appendChild(el('span', 'sheet-action-arrow', '\u203A'));
     return link;
@@ -562,8 +580,10 @@
   function ticketDocLink(t) {
     var link = el('a', 'sheet-action ticket-doc');
     link.href = t.url;
-    link.target = '_blank';
-    link.rel = 'noopener';
+    if (isWebLink(t.url)) {
+      link.target = '_blank';
+      link.rel = 'noopener';
+    }
     var body = el('span', 'ticket-doc-body');
     body.appendChild(el('span', 'ticket-doc-label', t.label));
     if (t.detail) body.appendChild(el('span', 'ticket-doc-detail', t.detail));
@@ -1553,7 +1573,10 @@
 
   function setupPreview() {
     $('#preview-close').addEventListener('click', function () {
-      try { localStorage.removeItem(PREVIEW_FLAG); } catch (e) { /* ignore */ }
+      try {
+        localStorage.removeItem(PREVIEW_FLAG);
+        localStorage.removeItem(OLD_PREVIEW_FLAG);
+      } catch (e) { /* ignore */ }
       window.location.reload();
     });
 
@@ -1598,7 +1621,10 @@
       route();
     });
     $('#preview-reset').addEventListener('click', function () {
-      try { localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
+      try {
+        localStorage.removeItem(STORE_KEY);
+        localStorage.removeItem(OLD_STORE_KEY);
+      } catch (e) { /* ignore */ }
       state = load();
       syncInput();
       route();

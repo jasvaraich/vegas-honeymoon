@@ -1,6 +1,6 @@
-// Offline cache for the honeymoon app.
+// Offline cache for the trip app.
 // Bump CACHE whenever any app file changes, so installed copies pick up the update.
-var CACHE = 'honeymoon-v55';
+var CACHE = 'america-v57';
 var FILES = [
   './',
   './index.html',

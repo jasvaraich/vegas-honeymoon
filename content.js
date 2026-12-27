@@ -41,8 +41,9 @@ window.CONTENT = {
   // Shown in the Tickets sheet, under Good to know
   baggageNote: "One 23 kg checked bag. No free carry-on.",
 
-  // Documents for the Tickets sheet. Each row opens in a new tab and shows its detail.
-  // Leave a url empty to hide that row; add the PDF or Apple Wallet pass when you have it.
+  // Documents and shortcuts for the Tickets sheet. Each row shows its detail.
+  // Web links open in a new tab; app links such as Apple Wallet's shoebox:// hand off.
+  // Leave a url empty to hide that row; add the PDF pass when you have it.
   tickets: [
     {
       label: "WestJet",
@@ -51,8 +52,8 @@ window.CONTENT = {
     },
     {
       label: "Apple Wallet",
-      detail: "Boarding pass, after check-in",
-      url: ""
+      detail: "Open your boarding passes in Wallet",
+      url: "shoebox://"
     },
     {
       label: "Full ticket",
