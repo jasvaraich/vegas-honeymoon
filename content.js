@@ -104,7 +104,8 @@ window.CONTENT = {
       rows: [
         {
           when: "Morning Calgary",
-          title: "Pack and a big breakfast",
+          title: "Pack, breakfast, then leave for YYC",
+          detail: "Arrive at the airport by 11:10",
           weatherPlace: "calgary"
         },
         {
@@ -149,25 +150,20 @@ window.CONTENT = {
         {
           at: "2026-12-27T19:15:00-08:00",
           when: "19:15 Las Vegas",
-          title: "Check in at Paris Las Vegas",
+          title: "Rideshare to Paris Las Vegas and check in",
           detail: "Credit card (not debit) and government ID · resort fee $54.95 a night",
           mapUrl: "https://www.google.com/maps/search/?api=1&query=Paris+Las+Vegas+3655+Las+Vegas+Blvd+S",
           untilAt: "2026-12-27T20:00:00-08:00"
         },
         {
-          at: "2026-12-27T20:00:00-08:00",
-          when: "20:00 Las Vegas",
-          title: "Walk past the Bellagio fountains",
-          mapUrl: "https://www.google.com/maps/search/?api=1&query=Fountains+of+Bellagio+3600+Las+Vegas+Blvd+S",
-          untilAt: "2026-12-27T20:45:00-08:00"
+          when: "Evening",
+          title: "Dinner delivered to the room"
         },
         {
-          at: "2026-12-27T20:45:00-08:00",
-          when: "20:45 Las Vegas",
-          title: "Secret Pizza at The Cosmopolitan",
-          detail: "About $25 USD · head back to the room afterward",
-          mapUrl: "https://www.google.com/maps/search/?api=1&query=Secret+Pizza+The+Cosmopolitan+3708+Las+Vegas+Blvd+S",
-          untilAt: "2026-12-27T22:00:00-08:00"
+          when: "Late evening",
+          title: "Photo spot: Eiffel Tower replica, lit up at night",
+          detail: "From the sidewalk outside the hotel",
+          mapUrl: "https://www.google.com/maps/search/?api=1&query=Eiffel+Tower+Replica+Paris+Las+Vegas+3655+Las+Vegas+Blvd+S"
         }
       ]
     },
@@ -181,21 +177,41 @@ window.CONTENT = {
           title: "Breakfast at Earl of Sandwich",
           detail: "Miracle Mile Shops, Planet Hollywood · about $20 USD for two",
           mapUrl: "https://www.google.com/maps/search/?api=1&query=Earl+of+Sandwich+Miracle+Mile+Shops+3663+Las+Vegas+Blvd+S",
+          untilAt: "2026-12-28T09:45:00-08:00"
+        },
+        {
+          at: "2026-12-28T09:45:00-08:00",
+          when: "09:45 Las Vegas",
+          title: "Coffee walk: Bellagio cafe by the pool",
           untilAt: "2026-12-28T10:00:00-08:00"
         },
         {
           at: "2026-12-28T10:00:00-08:00",
           when: "10:00 Las Vegas",
           title: "Bellagio Conservatory: Postcards from Christmas",
-          detail: "The holiday display · free",
+          detail: "The holiday display · free · photo spot",
           mapUrl: "https://www.google.com/maps/search/?api=1&query=Bellagio+Conservatory+3600+Las+Vegas+Blvd+S",
           untilAt: "2026-12-28T11:30:00-08:00"
         },
         {
+          when: "Morning",
+          title: "Photo spot: Bellagio lobby glass flower ceiling",
+          mapUrl: "https://www.google.com/maps/search/?api=1&query=Bellagio+Hotel+Lobby+Glass+Flower+Ceiling+3600+Las+Vegas+Blvd+S"
+        },
+        {
           when: "Afternoon",
-          title: "Indoor walk through The Venetian and The Palazzo",
-          detail: "Rideshare there and back",
+          title: "Lunch"
+        },
+        {
+          when: "Afternoon",
+          title: "Rideshare to The Venetian and The Palazzo",
+          detail: "Indoor walk, then rideshare back",
           mapUrl: "https://www.google.com/maps/dir/?api=1&origin=The+Venetian+Resort+Las+Vegas&destination=The+Palazzo+Las+Vegas&travelmode=walking"
+        },
+        {
+          when: "Afternoon",
+          title: "Photo spot: painted sky canal",
+          mapUrl: "https://www.google.com/maps/search/?api=1&query=Grand+Canal+Shoppes+The+Venetian+Las+Vegas"
         },
         {
           when: "Evening",
@@ -203,7 +219,8 @@ window.CONTENT = {
         },
         {
           when: "Late evening",
-          title: "Watch the Bellagio fountains",
+          title: "Bellagio fountains",
+          detail: "View and photo spot",
           mapUrl: "https://www.google.com/maps/search/?api=1&query=Fountains+of+Bellagio+3600+Las+Vegas+Blvd+S"
         }
       ]
@@ -213,19 +230,59 @@ window.CONTENT = {
       title: "[PLACEHOLDER: day title]",
       rows: [
         {
+          when: "Morning",
+          title: "Coffee"
+        },
+        {
+          when: "Morning",
+          title: "Rideshare to the Wynn and Encore holiday displays",
+          detail: "Photo spot",
+          mapUrl: "https://www.google.com/maps/search/?api=1&query=Wynn+Las+Vegas+3131+Las+Vegas+Blvd+S"
+        },
+        {
+          when: "Afternoon",
+          title: "Lunch"
+        },
+        {
+          when: "Afternoon",
+          title: "Rest at the hotel"
+        },
+        {
           at: "2026-12-29T16:45:00-08:00",
           when: "16:45 Las Vegas",
           title: "WestJet check-in opens",
           detail: "For WS 1091 home, departing Dec 30",
           ticketNote: true
         },
-        { title: "[PLACEHOLDER: Dec 29 itinerary row]" }
+        {
+          when: "Evening",
+          title: "Dinner"
+        },
+        {
+          when: "Evening",
+          title: "Rideshare to the Fremont Street Experience light show",
+          detail: "Photo spot",
+          mapUrl: "https://www.google.com/maps/search/?api=1&query=Fremont+Street+Experience+Las+Vegas"
+        },
+        {
+          when: "Late evening",
+          title: "Rideshare back to the hotel"
+        }
       ]
     },
     {
       date: "2026-12-30",
       title: "Departure",
       rows: [
+        {
+          when: "Morning",
+          title: "Slow breakfast and last coffee walk"
+        },
+        {
+          when: "Morning",
+          title: "Photo spot: hotel lobby and Eiffel Tower base",
+          mapUrl: "https://www.google.com/maps/search/?api=1&query=Eiffel+Tower+Replica+Paris+Las+Vegas+3655+Las+Vegas+Blvd+S"
+        },
         {
           at: "2026-12-30T11:00:00-08:00",
           when: "11:00 Las Vegas",
