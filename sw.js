@@ -1,6 +1,6 @@
 // Offline cache for the trip app.
 // Bump CACHE whenever any app file changes, so installed copies pick up the update.
-var CACHE = 'america-v58';
+var CACHE = 'america-v59';
 var FILES = [
   './',
   './index.html',

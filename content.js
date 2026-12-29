@@ -20,7 +20,7 @@ window.CONTENT = {
   vegasOffset: "-08:00",
 
   // Days the schedule is already shown for, ahead of their midnight unlock.
-  openDays: ["2026-12-27", "2026-12-28"],
+  openDays: ["2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30"],
 
   opening:
     "You always wanted to see America. I wanted to be next to you when you did.",
